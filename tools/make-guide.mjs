@@ -54,7 +54,7 @@ const overview = `<div class="annotated">
 
 /* ---------- shapes table ---------- */
 const SHAPES = [
-  ['declare', 'Crea una o più variabili di un tipo (Integer, Real, String, Boolean), anche come array.', 'Integer n, i  ·  Real Array voti[10]'],
+  ['declare', 'Crea una o più variabili di un tipo (Integer, Real, String, Char, Boolean o un tipo tuo), anche come array a una o due dimensioni, con limiti a scelta.', 'Integer n, i  ·  Real Array voti[10]'],
   ['assign', 'Calcola un\'espressione e ne mette il risultato in una variabile.', 'somma = somma + x'],
   ['input', 'Chiede un valore all\'utente nella Console e lo salva in una variabile.', 'Input nome'],
   ['output', 'Mostra un valore o un testo nella Console. Il simbolo nel blocco indica se poi <b>va a capo</b> (<span class="nl">↵</span>) o se il prossimo output <b>continua sulla stessa riga</b> (<span class="nl">→</span>).', 'Output "Ciao, " & nome'],
@@ -65,10 +65,16 @@ const SHAPES = [
   ['do', 'Esegue il corpo almeno una volta e lo ripete finché la condizione è vera (controllo alla fine).', 'Ripeti … mentre risposta != "no"'],
   ['comment', 'Una nota nel diagramma: non viene eseguita.', 'Calcolo della media'],
   ['breakpoint', 'Mette in pausa l\'esecuzione in quel punto (sempre o solo se una condizione è vera).', 'Breakpoint: i == 5'],
-  ['open', 'Apre un file di testo in lettura o in scrittura.', 'Apri file "dati.txt" (Lettura)'],
+  ['open', 'Apre un file di testo in lettura, scrittura, aggiunta o accesso casuale.', 'Apri file "dati.txt" (Lettura)'],
   ['read', 'Legge la riga successiva del file in una variabile.', 'Leggi file x'],
   ['write', 'Scrive un valore come nuova riga del file.', 'Scrivi file totale'],
   ['close', 'Chiude il file aperto (i dati scritti vengono salvati).', 'Chiudi file'],
+  ['seek', 'Sposta la posizione in un file ad accesso casuale (modalità Casuale).', 'Posiziona nel file: 3'],
+  ['getrecord', 'Legge in una variabile il record alla posizione corrente di un file casuale.', 'Leggi record alunno'],
+  ['putrecord', 'Scrive un valore come record di un file casuale.', 'Scrivi record alunno'],
+  ['case', 'Sceglie tra più rami in base al valore di un\'espressione: ogni ramo ha uno o più valori (anche intervalli <code>1 to 5</code>) e c\'è un ramo Altrimenti.', 'Caso voto: 1 to 5 / 6, 7 / Altrimenti'],
+  ['constant', 'Definisce un valore che non può più cambiare.', 'Costante Limite = 10'],
+  ['return', 'Esce subito dalla funzione (o termina Main) restituendo il valore indicato; può stare anche dentro Se, Caso e cicli. Nelle procedure si usa senza valore.', 'Ritorna k'],
 ];
 const shapesTable = `<table class="data shapes">
 <thead><tr><th>Blocco</th><th>A cosa serve</th><th>Esempio</th></tr></thead>
@@ -82,6 +88,8 @@ const BUILTINS = [
   ['Len(s)', 'lunghezza di una stringa'], ['Char(s, i)', 'carattere in posizione i (da 0)'], ['ToCode(s)', 'codice del primo carattere'],
   ['ToChar(n)', 'carattere con codice n'], ['ToInteger(x)', 'converte in Integer (anche da testo)'], ['ToReal(x)', 'converte in Real'],
   ['ToString(x)', 'converte in testo'], ['ToFixed(x, d)', 'testo con d cifre decimali'], ['Size(a)', 'numero di elementi di un array'],
+  ['LCase(s), UCase(s)', 'testo in minuscolo / maiuscolo'], ['Left(s, n), Right(s, n)', 'primi / ultimi n caratteri'],
+  ['Mid(s, i, n)', 'n caratteri a partire dalla posizione i (da 1)'], ['Rand(n)', 'numero Real casuale da 0 (incluso) a n (escluso)'],
   ['EOF()', 'vero se il file aperto in lettura è finito'], ['Pi', 'la costante π'],
 ];
 const builtinsTable = `<table class="data compact"><thead><tr><th>Funzione</th><th>Risultato</th></tr></thead><tbody>${
@@ -100,8 +108,8 @@ const shortcutsTable = `<table class="data compact"><thead><tr><th>Tasti</th><th
 const SECTIONS = [
   ['benvenuto', 'Benvenuto in OpenflowDiagram'], ['finestra', 'La finestra principale'], ['primo', 'Il primo programma'],
   ['blocchi', 'I blocchi'], ['linguaggio', 'Tipi, operatori e funzioni'], ['esecuzione', 'Eseguire e fare debug'],
-  ['console', 'Console e Variabili'], ['funzioni', 'Funzioni'], ['codice', 'Codice sorgente'],
-  ['traccia', 'Tabella di traccia'], ['file', 'File, salvataggio ed esportazione'], ['personalizza', 'Personalizzare OpenflowDiagram'],
+  ['console', 'Console e Variabili'], ['funzioni', 'Funzioni'], ['codice', 'Codice sorgente'], ['pseudocodice', 'Scrivere in pseudocodice'],
+  ['traccia', 'Tabella di traccia'], ['file', 'File, salvataggio ed esportazione'], ['strumenti', 'Circuiti logici e SQL'], ['personalizza', 'Personalizzare OpenflowDiagram'],
   ['tasti', 'Scorciatoie da tastiera'], ['esempi', 'Esempi ed esercizi'], ['faq', 'Domande frequenti'],
 ];
 const h2 = (id, n) => `<h2 id="${id}"><span class="num">${n}</span>${SECTIONS.find(s => s[0] === id)[1]}</h2>`;
@@ -209,12 +217,14 @@ ${sec('linguaggio')}
 <tr><td><span class="pill b-Integer">Integer</span></td><td>numeri interi: <code>42</code>, <code>-7</code></td></tr>
 <tr><td><span class="pill b-Real">Real</span></td><td>numeri con la virgola: <code>3.14</code></td></tr>
 <tr><td><span class="pill b-String">String</span></td><td>testo: <code>"ciao"</code></td></tr>
+<tr><td><span class="pill b-Char">Char</span></td><td>un solo carattere tra apici singoli: <code>'A'</code></td></tr>
 <tr><td><span class="pill b-Boolean">Boolean</span></td><td><code>true</code> o <code>false</code></td></tr>
 </tbody></table>
 <h3>Operatori</h3>
 <table class="data compact"><thead><tr><th>Operatore</th><th>Significato</th></tr></thead><tbody>
 <tr><td><code>+ - * /</code></td><td>aritmetica (<code>/</code> dà sempre un Real: <code>7 / 2 = 3.5</code>)</td></tr>
 <tr><td><code>%</code> o <code>mod</code></td><td>resto della divisione</td></tr>
+<tr><td><code>div</code></td><td>divisione intera: <code>7 div 2 = 3</code></td></tr>
 <tr><td><code>^</code></td><td>potenza: <code>2 ^ 10</code></td></tr>
 <tr><td><code>&amp;</code></td><td>unisce testi e valori</td></tr>
 <tr><td><code>== != &lt; &lt;= &gt; &gt;=</code></td><td>confronti (anche <code>=</code> e <code>&lt;&gt;</code>)</td></tr>
@@ -228,7 +238,14 @@ ${builtinsTable}
 </div>
 ${tip('Non serve ricordare i nomi: nelle finestre dei blocchi, accanto a ogni campo con un\'espressione, il pulsante <b><i>ƒ(x)</i></b> apre l\'elenco delle funzioni predefinite e delle tue funzioni, con una ricerca. Un clic inserisce la funzione nel punto in cui stai scrivendo, con il cursore già tra le parentesi.')}
 ${fig('function-picker', 'Il pulsante <i>ƒ(x)</i> nella finestra di un blocco Assegna.', 'narrow')}
-${note('Gli array partono da 0: un <code>Integer Array v[5]</code> ha gli elementi <code>v[0]</code> … <code>v[4]</code>. Maiuscole e minuscole nei nomi non contano (<code>Somma</code> e <code>somma</code> sono la stessa variabile).')}
+${note('Di solito gli array partono da 0: un <code>Integer Array v[5]</code> ha gli elementi <code>v[0]</code> … <code>v[4]</code>. Nel blocco Dichiara puoi però scegliere il <b>limite inferiore</b> (per esempio <code>1</code> … <code>30</code>) e aggiungere una <b>seconda dimensione</b>: <code>m[r, c]</code>. Assegnando un array a un altro (<code>b = a</code>) se ne fa una copia. Maiuscole e minuscole nei nomi non contano (<code>Somma</code> e <code>somma</code> sono la stessa variabile).')}
+<h3>Tipi definiti dall'utente</h3>
+<p>Con <b>Programma › Tipi di dato…</b> crei i tuoi tipi, che poi compaiono nel blocco Dichiara, nei parametri delle funzioni e negli array:</p>
+<ul class="checks">
+  <li><b>Enumerato</b>: un elenco di nomi, per esempio <code>Primavera, Estate, Autunno, Inverno</code>. I valori si confrontano e si usano nel blocco Caso.</li>
+  <li><b>Record</b>: un insieme di campi con tipi diversi, per esempio <code>Nome</code> (String), <code>Anno</code> (Integer), <code>Classe</code> (Char). Si usa con il punto: <code>alunno.Nome</code>, <code>classe[i].Anno</code>.</li>
+</ul>
+<p>I tipi vengono salvati nel file <code>.fprg</code> e tradotti in tutti i linguaggi (struct e enum in C e C++, classi in Java e Python, <code>TYPE … ENDTYPE</code> in pseudocodice). Se rinomini un tipo, correggi a mano i blocchi Dichiara che lo usano.</p>
 </section>
 
 <section>
@@ -264,7 +281,7 @@ ${fig('variables-stack', 'Dentro la funzione Ordina: le sue variabili e, sotto, 
 <section>
 ${sec('funzioni')}
 <p>Un programma può avere, oltre a <b>Main</b>, altre funzioni. Usa il pulsante <b>+</b> della barra (o <b>Programma › Aggiungi funzione</b>)
-e scegli nome, tipo restituito, variabile restituita e parametri. Il menu a tendina nella barra mostra la funzione da modificare.</p>
+e scegli nome, tipo restituito e parametri. Il valore si restituisce con il blocco <b>Ritorna</b> (anche dentro un Se o un ciclo; dopo di esso la funzione finisce subito). La <i>variabile restituita</i> è facoltativa: se la indichi e la funzione termina senza Ritorna, viene restituito il suo valore. Il menu a tendina nella barra mostra la funzione da modificare.</p>
 <div class="two">
 ${fig('function-edit', 'Definizione di una funzione con un parametro array.')}
 ${fig('function-chart', 'Il diagramma della funzione Somma: il blocco finale restituisce <code>s</code>.')}
@@ -272,7 +289,8 @@ ${fig('function-chart', 'Il diagramma della funzione Somma: il blocco finale res
 <ul class="checks">
   <li>Una funzione che restituisce un valore si usa nelle espressioni: <code>"Somma = " &amp; Somma(v)</code>.</li>
   <li>Una funzione senza valore (tipo <b>Nessuno</b>) si esegue con il blocco <b>Chiama</b>.</li>
-  <li>I parametri normali ricevono una copia del valore; gli <b>array</b> sono passati per riferimento (la funzione può modificarli).</li>
+  <li>I parametri normali ricevono una copia del valore (<b>ByVal</b>); gli <b>array</b> sono passati per riferimento (la funzione può modificarli).</li>
+  <li>Spuntando <b>ByRef</b> accanto a un parametro, la funzione modifica direttamente la variabile del chiamante (utile per uno scambio). In C e C++ il codice generato usa puntatori e riferimenti; in Java e Python il codice generato passa per valore e lo segnala con un commento.</li>
   <li>Doppio clic sul blocco iniziale di una funzione per modificarne la definizione.</li>
 </ul>
 ${fig('functions-manager', '<b>Gestione funzioni</b> (pulsante <b>Funzioni</b> nella barra): apri, modifica, elimina o importa funzioni da un altro file .fprg.', 'narrow')}
@@ -280,7 +298,8 @@ ${fig('functions-manager', '<b>Gestione funzioni</b> (pulsante <b>Funzioni</b> n
 
 <section>
 ${sec('codice')}
-<p>Il pulsante <b>Codice</b> (<kbd>F4</kbd>) apre una finestra mobile con il programma tradotto in <b>C, C++, Java o Python</b>.
+<p>Il pulsante <b>Codice</b> (<kbd>F4</kbd>) apre una finestra mobile con il programma tradotto in <b>C, C++, Java, Python o Pseudocode (Cambridge)</b>.
+Il pseudocodice segue la guida ufficiale Cambridge IGCSE/A Level (<code>IF … ENDIF</code>, <code>FOR … NEXT</code>, <code>CASE OF</code>, <code>DECLARE</code>, <code>OPENFILE</code>, …) e può essere salvato come file di testo.
 La traduzione si aggiorna mentre modifichi il diagramma e, durante l'esecuzione, evidenzia la riga del blocco corrente.
 Trascina la finestra dal titolo e ridimensionala dall'angolo in basso a destra.</p>
 <div class="two">
@@ -288,6 +307,44 @@ ${fig('code-window', 'Il programma Fattoriale in Python.')}
 ${fig('code-java', 'Lo stesso programma in Java.')}
 </div>
 ${tip('<b>Copia</b> mette il codice negli appunti, <b>Salva su file…</b> lo salva con l\'estensione giusta (<code>.c</code>, <code>.cpp</code>, <code>.java</code>, <code>.py</code>), pronto da compilare o eseguire.')}
+</section>
+
+<section>
+${sec('pseudocodice')}
+<p>Il diagramma non è l'unico punto di partenza: puoi anche <b>scrivere prima lo pseudocodice</b> e lasciare che OpenflowDiagram costruisca i blocchi.</p>
+<ul class="checks">
+  <li><b>File › Nuovo da pseudocodice…</b> apre l'editor vuoto, <b>File › Importa pseudocodice…</b> carica un file di testo (<code>.txt</code>, <code>.pseudo</code>), <b>Programma › Modifica come pseudocodice…</b> mostra il programma corrente come pseudocodice e lo riscrive quando applichi le modifiche (si annulla con <kbd>Ctrl</kbd>+<kbd>Z</kbd>).</li>
+  <li>A sinistra scrivi, a destra vedi <b>l'anteprima del diagramma</b> che si aggiorna mentre digiti (un menu permette di scegliere la funzione). Gli errori indicano la riga, e un clic sul numero la seleziona; mentre c'è un errore resta visibile l'ultima anteprima valida, attenuata. <kbd>Tab</kbd> inserisce tre spazi.</li>
+  <li><b>Esempio</b> inserisce un programma di prova. <b>Crea il diagramma</b> sostituisce il programma con quello descritto.</li>
+</ul>
+${fig('pseudo-editor', 'L\'editor di pseudocodice con l\'anteprima del diagramma.')}
+<h3>Due esempi</h3>
+<p>Un programma con un array, un ciclo e una condizione (il test sul voto è fatto sulla media):</p>
+<pre class="pseudo">DECLARE voti : ARRAY[1:3] OF INTEGER
+DECLARE i, somma : INTEGER
+somma &lt;- 0
+FOR i &lt;- 1 TO 3
+   INPUT voti[i]
+   somma &lt;- somma + voti[i]
+NEXT i
+IF somma / 3 &gt;= 6 THEN
+   OUTPUT "Promosso"
+ELSE
+   OUTPUT "Non promosso"
+ENDIF</pre>
+<p>Una funzione con <code>RETURN</code> dentro un ciclo e dentro un <code>IF</code>: restituisce la posizione di <code>x</code> oppure −1.</p>
+<pre class="pseudo">FUNCTION Trova(a : ARRAY[0:4] OF INTEGER, x : INTEGER) RETURNS INTEGER
+   DECLARE k : INTEGER
+   FOR k &lt;- 0 TO 4
+      IF a[k] = x THEN
+         RETURN k
+      ENDIF
+   NEXT k
+   RETURN -1
+ENDFUNCTION</pre>
+<h3>Cosa si può scrivere</h3>
+<p>La sintassi è quella della guida Cambridge IGCSE/A Level, le parole chiave si scrivono in maiuscolo o minuscolo: <code>DECLARE</code> (anche array <code>ARRAY[1:10] OF INTEGER</code>, a una o due dimensioni), <code>CONSTANT</code>, assegnamento con <code>←</code> (o <code>&lt;-</code>), <code>INPUT</code>, <code>OUTPUT</code> (anche con più valori separati da virgola), <code>IF … THEN … ELSE … ENDIF</code>, <code>WHILE … DO … ENDWHILE</code>, <code>REPEAT … UNTIL</code>, <code>FOR … TO … STEP … NEXT</code>, <code>CASE OF</code> (con intervalli <code>1 TO 5</code> e istruzione sulla stessa riga), <code>PROCEDURE</code>/<code>FUNCTION</code> con <code>BYVAL</code>/<code>BYREF</code> e <code>CALL</code>, <code>TYPE</code> (enumerati e record), i comandi sui file (<code>OPENFILE</code>, <code>READFILE</code>, <code>WRITEFILE</code>, <code>CLOSEFILE</code>, <code>SEEK</code>, <code>GETRECORD</code>, <code>PUTRECORD</code>) e le funzioni <code>LENGTH</code>, <code>MID</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>UCASE</code>, <code>LCASE</code>, <code>INT</code>, <code>RAND</code>, <code>ROUND</code>, <code>CHR</code>, <code>ASC</code>. I commenti <code>//</code> diventano blocchi Commento.</p>
+${note('Non sono supportati la programmazione a oggetti, i tipi <code>DATE</code>, gli insiemi e i puntatori. <code>RETURN</code> può comparire in qualsiasi punto: diventa un blocco Ritorna. Le variabili usate senza <code>DECLARE</code> vengono dichiarate automaticamente (con un avviso e un tipo dedotto: per <code>INPUT</code> un numero se il programma ci fa dei calcoli, altrimenti un testo); l\'opzione si può togliere.')}
 </section>
 
 <section>
@@ -324,6 +381,8 @@ nominati nei blocchi <b>Apri file</b>). Si aggiorna mentre il programma gira, an
   <li>a programma fermo mostra il file com'è sul disco. Con <b>Apri…</b> puoi vedere anche qualsiasi altro file di testo, per esempio per controllare i dati da leggere.</li>
 </ul>
 ${fig('file-viewer', 'Passo passo nell\'esempio "File": le prime due righe sono già state lette (ora <code>x</code> vale 4) e nel pannello File è evidenziata la terza, la prossima che <b>Leggi file</b> leggerà.')}
+<h3>File ad accesso casuale</h3>
+<p>Con la modalità <b>Casuale</b> del blocco Apri file il file è una sequenza di <b>record</b>, uno per riga, numerati da 1. <b>Posiziona nel file</b> sceglie il record, <b>Leggi record</b> lo legge in una variabile (anche di un tipo record) e <b>Scrivi record</b> lo scrive. L'esempio <b>FileCasuale</b> mostra il procedimento. Nel codice C, C++, Java e Python questi blocchi non sono tradotti (compare un commento); lo pseudocodice li traduce in <code>SEEK</code>, <code>GETRECORD</code> e <code>PUTRECORD</code>.</p>
 <h3>Salvare, aprire, esportare</h3>
 <ul class="checks">
   <li><b>File › Salva / Apri</b>: programmi in formato <code>.fprg</code>; puoi anche trascinare un file sulla finestra.</li>
@@ -332,6 +391,25 @@ ${fig('file-viewer', 'Passo passo nell\'esempio "File": le prime due righe sono 
   <li><b>File › Stampa</b>: stampa tutte le funzioni, una per pagina.</li>
   <li><b>Programma › Attributi del programma</b>: nome, autori e descrizione salvati nel file.</li>
 </ul>
+</section>
+
+<section>
+${sec('strumenti')}
+<p>Il menu <b>Strumenti</b> contiene due laboratori indipendenti dai programmi a blocchi, pensati per il programma di Computer Science: i circuiti logici e le query SQL.</p>
+<h3>Circuiti logici</h3>
+<p><b>Strumenti › Circuiti logici…</b> ha tre schede.</p>
+<ul class="checks">
+  <li><b>Espressione</b>: scrivi una o più espressioni, una per riga (<code>Q = A AND NOT B OR C</code>). Gli operatori sono <code>AND OR NOT NAND NOR XOR XNOR</code>, oppure <code>&amp; | ! ^ +</code>; <code>A'</code> significa NOT A. Appaiono subito la <b>tabella di verità</b> e, per ogni uscita, l'espressione <b>semplificata</b> (somma di prodotti e prodotto di somme), i mintermini, gli implicanti primi e la <b>mappa di Karnaugh</b> con 2–4 variabili. Il controllo finale conferma che la forma semplificata è equivalente all'originale.</li>
+  <li><b>Circuito</b>: costruisci il circuito con ingressi, porte e uscite. <b>Crea il circuito</b> lo disegna a partire dall'espressione (anche semplificata). A mano, aggiungi gli elementi dalla barra, trascinali, e collega il cerchio a destra di un elemento al cerchio a sinistra di un altro. Un clic su un ingresso ne cambia il valore: i fili diventano verdi quando portano 1, le uscite si accendono e la tabella evidenzia la riga corrispondente. Vale anche il contrario: <b>clicca una riga della tabella di verità</b> e gli ingressi del circuito assumono quei valori, così vedi come cambia ogni filo. Sotto il disegno trovi l'espressione calcolata dal circuito; <b>Semplifica</b> la manda alla scheda Espressione.</li>
+  <li><b>Porte</b>: il riferimento delle sette porte (NOT, AND, OR, NAND, NOR, XOR, XNOR) con simbolo, espressione, notazione dell'algebra booleana, tabella di verità e un'immagine per ricordarne il comportamento. <b>Provala</b> porta la porta nella scheda Espressione.</li>
+</ul>
+${fig('logic-circuit', 'Un sommatore completo: con A = 1, B = 0 e Cin = 0 la somma S vale 1 e il riporto Cout vale 0.')}
+${fig('logic-simplify', 'Semplificazione di un\'espressione: forme minime, implicanti primi e mappa di Karnaugh.')}
+<h3>Visualizzatore SQL</h3>
+<p><b>Strumenti › Visualizzatore SQL…</b> esegue query su database di esempio (<i>Hospital</i>, con la tabella Patients usata nel programma Cambridge, <i>School</i> e <i>Shop</i>), su tabelle create con <code>CREATE TABLE</code> e <code>INSERT INTO</code> oppure su dati importati: apri <b>Importa tabella da CSV</b> nella colonna a sinistra, scegli il nome della tabella e incolla i dati (la prima riga contiene i nomi delle colonne; separatore virgola, punto e virgola o tabulazione; i tipi vengono riconosciuti). Sono supportati <code>SELECT</code> (anche <code>DISTINCT</code>), <code>FROM</code> con <code>JOIN</code>/<code>LEFT JOIN</code>, <code>WHERE</code> (con <code>AND OR NOT LIKE IN BETWEEN IS NULL</code>), <code>GROUP BY</code>, <code>HAVING</code>, <code>ORDER BY</code> (con <code>ASC</code>/<code>DESC</code> oppure <code>ASCENDING</code>/<code>DESCENDING</code>), <code>LIMIT</code> e le funzioni <code>COUNT SUM AVG MIN MAX UPPER LOWER LENGTH ROUND</code>. <b>Ctrl+Invio</b> esegue la query; il menu <b>Esempi di query</b> ne propone alcune.</p>
+<p>La scheda <b>Risultato</b> mostra la tabella finale. La scheda <b>Passaggi</b> mostra come il database esegue la query, clausola per clausola (FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT): ogni passaggio ha la sua tabella, e le righe scartate restano visibili, barrate in rosso.</p>
+${fig('logic-gates', 'La scheda Porte: simbolo, espressione e tabella di verità di ogni porta.', 'narrow')}
+${fig('sql-steps', 'I passaggi di una query con JOIN e GROUP BY.')}
 </section>
 
 <section>
@@ -362,6 +440,14 @@ ${sec('esempi')}
 <tr><td><b>Input</b></td><td>lettura di testi, numeri e valori Boolean</td></tr>
 <tr><td><b>Stringhe</b></td><td>Len, Char, ToCode, ToChar, confronti tra testi</td></tr>
 <tr><td><b>File</b></td><td>scrittura e lettura di un file di testo</td></tr>
+<tr><td><b>Cambridge</b></td><td><code>div</code> e <code>mod</code>, funzioni su stringhe, aggiunta a un file</td></tr>
+<tr><td><b>Casi</b></td><td>blocchi Caso e Costante</td></tr>
+<tr><td><b>Array2D</b></td><td>array a due dimensioni, limiti inferiori e copia di array</td></tr>
+<tr><td><b>Caratteri</b></td><td>tipo Char</td></tr>
+<tr><td><b>PerRiferimento</b></td><td>parametri ByRef e ByVal (scambio di due valori)</td></tr>
+<tr><td><b>Tipi</b></td><td>tipi enumerati e record, array di record, Caso su un enumerato</td></tr>
+<tr><td><b>Ricerca</b></td><td>blocco Ritorna dentro cicli, Se e Caso; uscita anticipata da una procedura</td></tr>
+<tr><td><b>FileCasuale</b></td><td>file ad accesso casuale con Posiziona, Leggi record e Scrivi record</td></tr>
 </tbody></table>
 <h3>Esercizi per iniziare</h3>
 <ol class="exercises">
@@ -457,6 +543,7 @@ table.data th { background: var(--header); text-align: left; padding: 10px 14px;
 table.data td { padding: 9px 14px; border-bottom: 1px solid #efeff3; vertical-align: middle; }
 table.data tr:last-child td { border-bottom: none; }
 table.data.compact td { padding: 7px 14px; }
+pre.pseudo { background: #f4f6fa; border: 1px solid #d8dde6; border-radius: 6px; padding: 10px 14px; font: 13px/1.5 Consolas, 'Courier New', monospace; overflow-x: auto; }
 table.shapes td.icon { width: 140px; }
 table.shapes td.icon svg { display: block; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }

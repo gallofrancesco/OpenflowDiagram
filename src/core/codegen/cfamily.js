@@ -40,6 +40,20 @@ export class CFamilyGenerator extends Generator {
     }
   }
 
+  ifChain(s, d, prefix) {
+    this.emit(`${prefix}if (${this.ex(s.expression)}) {`, s.id, d);
+    this.block(s.then, d + 1);
+    if (s.else.length === 1 && s.else[0].elseIf) {
+      this.ifChain(s.else[0], d, '} else ');
+      return;
+    }
+    if (s.else.length) {
+      this.emit('} else {', s.id, d);
+      this.block(s.else, d + 1);
+    }
+    this.emit('}', s.id, d);
+  }
+
   comment(text, id, depth) {
     for (const line of String(text).split('\n')) this.emit(`// ${line}`, id, depth);
   }
@@ -47,15 +61,9 @@ export class CFamilyGenerator extends Generator {
   statement(s, d) {
     const id = s.id;
     switch (s.kind) {
-      case 'if':
-        this.emit(`if (${this.ex(s.expression)}) {`, id, d);
-        this.block(s.then, d + 1);
-        if (s.else.length) {
-          this.emit('} else {', id, d);
-          this.block(s.else, d + 1);
-        }
-        this.emit('}', id, d);
-        return;
+      case 'if': this.ifChain(s, d, ''); return;
+      case 'case': this.ifChain(this.caseToIf(s), d, ''); return;
+      case 'constant': this.emit(this.constantLine(this.type(this.parse(s.value) || { k: 'lit', type: 'String' }), this.varName(s.name.trim()), this.ex(s.value)), id, d); return;
       case 'while':
         this.emit(`while (${this.ex(s.expression)}) {`, id, d);
         this.block(s.body, d + 1);
@@ -78,6 +86,10 @@ export class CFamilyGenerator extends Generator {
       }
       case 'call': this.emit(`${this.ex(s.expression)};`, id, d); return;
       case 'comment': this.comment(s.text, id, d); return;
+      case 'return':
+        // In main a Return ends the program.
+        this.emit(this.currentFunc === this.program.functions[0] ? 'return 0;' : s.expression.trim() ? `return ${this.ex(s.expression)};` : 'return;', id, d);
+        return;
       case 'breakpoint': this.comment(this.msg('breakpoint', 'Breakpoint'), id, d); return;
       default:
         this.specific(s, d);
@@ -88,6 +100,7 @@ export class CFamilyGenerator extends Generator {
     switch (n.type) {
       case 'String': return quote(n.value);
       case 'Boolean': return n.value ? 'true' : 'false';
+      case 'Char': return quote(n.value, { single: true });
       case 'Real': if (n.constant === 'pi') { this.needs.add('pi'); return 'M_PI'; } return n.src ?? String(n.value);
       default: return n.src ?? String(n.value);
     }
@@ -106,6 +119,7 @@ export class CFamilyGenerator extends Generator {
     const lt = this.type(n.l), rt = this.type(n.r);
     const ints = lt === 'Integer' && rt === 'Integer';
     switch (n.op) {
+      case 'div': return ints ? `${l} / ${r}` : `(int) (${this.expr(n.l)} / ${this.expr(n.r)})`;
       case '/': return ints ? `(double) ${this.atom(n.l)} / ${r}` : `${l} / ${r}`;
       case '%': this.needs.add('math'); return ints ? `${l} % ${r}` : `fmod(${this.expr(n.l)}, ${this.expr(n.r)})`;
       case '^': {
@@ -130,6 +144,7 @@ export class CFamilyGenerator extends Generator {
       case 'log': return f('log');
       case 'log10': return f('log10');
       case 'random': this.needs.add('random'); return `rand() % ${this.atom(n.args[0])}`;
+      case 'rand': this.needs.add('random'); return `(rand() / (RAND_MAX + 1.0) * ${this.atom(n.args[0])})`;
       case 'sgn': return `((${a[0]} > 0) - (${a[0]} < 0))`;
       case 'sin': return f('sin');
       case 'sqrt': return f('sqrt');

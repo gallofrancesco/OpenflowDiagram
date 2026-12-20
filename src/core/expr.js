@@ -20,16 +20,22 @@ export const BUILTINS = {
   cos: { name: 'Cos', args: ['Number'], ret: 'Real' },
   eof: { name: 'EOF', args: [], ret: 'Boolean' },
   int: { name: 'Int', args: ['Number'], ret: 'Integer' },
+  lcase: { name: 'LCase', args: ['String'], ret: 'String' },
+  left: { name: 'Left', args: ['String', 'Integer'], ret: 'String' },
   len: { name: 'Len', args: ['String'], ret: 'Integer' },
   log: { name: 'Log', args: ['Number'], ret: 'Real' },
   log10: { name: 'Log10', args: ['Number'], ret: 'Real' },
+  mid: { name: 'Mid', args: ['String', 'Integer', 'Integer'], ret: 'String' },
+  rand: { name: 'Rand', args: ['Integer'], ret: 'Real' },
   random: { name: 'Random', args: ['Integer'], ret: 'Integer' },
+  right: { name: 'Right', args: ['String', 'Integer'], ret: 'String' },
   sgn: { name: 'Sgn', args: ['Number'], ret: 'Integer' },
   sin: { name: 'Sin', args: ['Number'], ret: 'Real' },
   size: { name: 'Size', args: ['Array'], ret: 'Integer' },
   sqrt: { name: 'Sqrt', args: ['Number'], ret: 'Real' },
   tan: { name: 'Tan', args: ['Number'], ret: 'Real' },
   tochar: { name: 'ToChar', args: ['Integer'], ret: 'String' },
+  ucase: { name: 'UCase', args: ['String'], ret: 'String' },
   tocode: { name: 'ToCode', args: ['String'], ret: 'Integer' },
   tofixed: { name: 'ToFixed', args: ['Number', 'Integer'], ret: 'String' },
   tointeger: { name: 'ToInteger', args: ['Any'], ret: 'Integer' },
@@ -39,13 +45,13 @@ export const BUILTINS = {
 
 export const CONSTANTS = { pi: 'Real', true: 'Boolean', false: 'Boolean' };
 
-const WORD_OPS = { and: '&&', or: '||', not: '!', mod: '%' };
+const WORD_OPS = { and: '&&', or: '||', not: '!', mod: '%', div: 'div' };
 export const RESERVED = new Set([...Object.keys(WORD_OPS), ...Object.keys(CONSTANTS), ...Object.keys(BUILTINS)]);
 
 // Binding power of binary operators (higher binds tighter).
 export const PRECEDENCE = {
   '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4,
-  '&': 5, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7, '^': 9,
+  '&': 5, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7, div: 7, '^': 9,
 };
 export const UNARY_PRECEDENCE = 8;
 
@@ -87,7 +93,8 @@ export function tokenize(text) {
       while (i < text.length && text[i] !== c) s += text[i++];
       if (i >= text.length) throw new FlowError('errLexical', { text: text.slice(start) });
       i++;
-      tokens.push({ t: 'str', v: s, pos: start });
+      // 'x' (one character in single quotes) is a Char; anything else in quotes is a String.
+      tokens.push({ t: c === "'" && [...s].length === 1 ? 'chr' : 'str', v: s, pos: start });
       continue;
     }
     const two = text.slice(i, i + 2);
@@ -98,6 +105,11 @@ export function tokenize(text) {
     }
     if ('+-*/%^&<>!='.includes(c)) {
       tokens.push({ t: 'op', v: c === '=' ? '==' : c, pos: start });
+      i++;
+      continue;
+    }
+    if (c === '.') {
+      tokens.push({ t: '.', v: '.', pos: start });
       i++;
       continue;
     }
@@ -132,6 +144,18 @@ export function parseExpression(text) {
     return tok;
   };
 
+  // Field access: record.field (possibly chained, possibly after an array element).
+  function postfix(node) {
+    while (peek()?.t === '.') {
+      next();
+      const id = next();
+      if (!id) throw new FlowError('errSyntaxEnd', { text });
+      if (id.t !== 'id') throw new FlowError('errSyntaxUnexpected', { token: id.v });
+      node = { k: 'field', e: node, name: id.v };
+    }
+    return node;
+  }
+
   function primary() {
     const tok = next();
     if (!tok) throw new FlowError('errSyntaxEnd', { text });
@@ -139,6 +163,7 @@ export function parseExpression(text) {
       case 'int': return { k: 'lit', type: 'Integer', value: parseInt(tok.v, 10), src: tok.v };
       case 'real': return { k: 'lit', type: 'Real', value: parseFloat(tok.v), src: tok.v };
       case 'str': return { k: 'lit', type: 'String', value: tok.v };
+      case 'chr': return { k: 'lit', type: 'Char', value: tok.v };
       case '(': {
         const e = binary(0);
         expect(')');
@@ -168,10 +193,12 @@ export function parseExpression(text) {
         if (peek()?.t === '[') {
           next();
           const index = binary(0);
+          let index2;
+          if (peek()?.t === ',') { next(); index2 = binary(0); }
           expect(']');
-          return { k: 'var', name: tok.v, index };
+          return postfix(index2 ? { k: 'var', name: tok.v, index, index2 } : { k: 'var', name: tok.v, index });
         }
-        return { k: 'var', name: tok.v };
+        return postfix({ k: 'var', name: tok.v });
       }
       default:
         throw new FlowError('errSyntaxUnexpected', { token: tok.v });
@@ -199,10 +226,48 @@ export function parseExpression(text) {
   return ast;
 }
 
+// Splits the values of a Case branch: "1, 3, 5 TO 9" -> [{ from: '1', to: null }, ...].
+// Commas inside parentheses or strings and the word TO inside strings are left alone.
+export function parseCaseValues(text) {
+  const items = [];
+  let depth = 0, quote = null, cur = '';
+  const flush = () => {
+    const part = cur.trim();
+    cur = '';
+    if (!part) throw new FlowError('errSyntaxEnd', { text });
+    let from = part, to = null;
+    let d = 0, q = null;
+    for (let i = 0; i < part.length; i++) {
+      const c = part[i];
+      if (q) { if (c === q) q = null; continue; }
+      if (c === '"' || c === "'") { q = c; continue; }
+      if (c === '(') d++;
+      else if (c === ')') d--;
+      else if (d === 0 && /\s/.test(c) && /^\s+to\s/i.test(part.slice(i))) {
+        from = part.slice(0, i).trim();
+        to = part.slice(i).replace(/^\s+to\s+/i, '').trim();
+        break;
+      }
+    }
+    if (!from || (to !== null && !to)) throw new FlowError('errSyntaxEnd', { text });
+    items.push({ from, to });
+  };
+  for (const c of text) {
+    if (quote) { cur += c; if (c === quote) quote = null; continue; }
+    if (c === '"' || c === "'") { quote = c; cur += c; continue; }
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    if (c === ',' && depth === 0) flush();
+    else cur += c;
+  }
+  flush();
+  return items;
+}
+
 // Parses an assignment/input target: name or name[index].
 export function parseTarget(text) {
   const ast = parseExpression(text);
-  if (ast.k !== 'var') throw new FlowError('errIdentifierInvalid', { name: text });
+  if (ast.k !== 'var' && ast.k !== 'field') throw new FlowError('errIdentifierInvalid', { name: text });
   return ast;
 }
 
@@ -225,8 +290,9 @@ export function typeOf(node, scope) {
     case 'paren': return typeOf(node.e, scope);
     case 'var': {
       const v = scope.lookup(node.name);
-      return v ? v.type : 'Integer';
+      return v ? v.type : scope.enumType?.(node.name) || 'Integer';
     }
+    case 'field': return scope.fieldType?.(typeOf(node.e, scope), node.name) || 'Integer';
     case 'un': return node.op === '!' ? 'Boolean' : typeOf(node.e, scope);
     case 'call': {
       const b = BUILTINS[node.name.toLowerCase()];
@@ -239,8 +305,9 @@ export function typeOf(node, scope) {
       if (['==', '!=', '<', '<=', '>', '>=', '&&', '||'].includes(op)) return 'Boolean';
       if (op === '&') return 'String';
       const lt = typeOf(node.l, scope), rt = typeOf(node.r, scope);
-      if (op === '+' && (lt === 'String' || rt === 'String')) return 'String';
+      if (op === '+' && (lt === 'String' || rt === 'String' || lt === 'Char' || rt === 'Char')) return 'String';
       if (op === '/') return 'Real';
+      if (op === 'div') return 'Integer';
       return lt === 'Real' || rt === 'Real' ? 'Real' : 'Integer';
     }
     default: return 'Integer';
@@ -252,9 +319,9 @@ export function* walkExpression(node) {
   if (!node) return;
   yield node;
   switch (node.k) {
-    case 'paren': case 'un': yield* walkExpression(node.e); break;
+    case 'paren': case 'un': case 'field': yield* walkExpression(node.e); break;
     case 'bin': yield* walkExpression(node.l); yield* walkExpression(node.r); break;
-    case 'var': if (node.index) yield* walkExpression(node.index); break;
+    case 'var': if (node.index) yield* walkExpression(node.index); if (node.index2) yield* walkExpression(node.index2); break;
     case 'call': for (const a of node.args) yield* walkExpression(a); break;
   }
 }

@@ -3,8 +3,9 @@ import { CGenerator } from './c.js';
 import { CppGenerator } from './cpp.js';
 import { JavaGenerator } from './java.js';
 import { PythonGenerator } from './python.js';
+import { PseudocodeGenerator } from './pseudocode.js';
 
-export const GENERATORS = [CGenerator, CppGenerator, JavaGenerator, PythonGenerator];
+export const GENERATORS = [CGenerator, CppGenerator, JavaGenerator, PythonGenerator, PseudocodeGenerator];
 
 export function generatorFor(key) {
   return GENERATORS.find(g => g.key === key) || CppGenerator;

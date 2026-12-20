@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Casi"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.669Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.669Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.669Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <constant name="Limite" value="10"/>
+            <declare name="n" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="c" type="String" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <for variable="n" start="1" end="Limite - 2" direction="inc" step="1">
+                <case expression="n">
+                    <branch values="1">
+                        <output expression="n &amp; &quot;: uno&quot;" newline="True"/>
+                    </branch>
+                    <branch values="2, 3">
+                        <output expression="n &amp; &quot;: due o tre&quot;" newline="True"/>
+                    </branch>
+                    <branch values="4 TO 6">
+                        <output expression="n &amp; &quot;: quattro-sei&quot;" newline="True"/>
+                    </branch>
+                    <otherwise>
+                        <output expression="n &amp; &quot;: altro&quot;" newline="True"/>
+                    </otherwise>
+                </case>
+            </for>
+            <assign variable="c" expression="&quot;B&quot;"/>
+            <case expression="c">
+                <branch values="&quot;A&quot;">
+                    <output expression="&quot;prima&quot;" newline="True"/>
+                </branch>
+                <branch values="&quot;B&quot;, &quot;C&quot;">
+                    <output expression="&quot;seconda o terza&quot;" newline="True"/>
+                </branch>
+                <otherwise/>
+            </case>
+            <output expression="&quot;Limite: &quot; &amp; Limite" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Cambridge"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.668Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.668Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.668Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="a, b" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="s, line" type="String" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="a" expression="17"/>
+            <assign variable="b" expression="5"/>
+            <output expression="a DIV b" newline="True"/>
+            <output expression="-17 DIV 5" newline="True"/>
+            <output expression="a MOD b" newline="True"/>
+            <assign variable="s" expression="&quot;Cambridge&quot;"/>
+            <output expression="Left(s, 3)" newline="True"/>
+            <output expression="Right(s, 3)" newline="True"/>
+            <output expression="Mid(s, 4, 3)" newline="True"/>
+            <output expression="UCase(s)" newline="True"/>
+            <output expression="LCase(s)" newline="True"/>
+            <open expression="&quot;cambridge_esempio.txt&quot;" mode="write"/>
+            <write expression="&quot;uno&quot;"/>
+            <close/>
+            <open expression="&quot;cambridge_esempio.txt&quot;" mode="append"/>
+            <write expression="&quot;due&quot;"/>
+            <close/>
+            <open expression="&quot;cambridge_esempio.txt&quot;" mode="read"/>
+            <while expression="not EOF()">
+                <read variable="line"/>
+                <output expression="line" newline="True"/>
+            </while>
+            <close/>
+        </body>
+    </function>
+</flowgorithm>

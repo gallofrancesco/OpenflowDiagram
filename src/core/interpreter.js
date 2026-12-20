@@ -1,7 +1,7 @@
 // Step-by-step interpreter. run() is a generator: it yields an event before every statement
 // so the UI can highlight shapes, pause on breakpoints, single-step and ask for input.
 import {
-  FlowError, parseExpression, parseTarget, isValidIdentifier, splitNames, BUILTINS, walkExpression,
+  FlowError, parseExpression, parseTarget, parseCaseValues, isValidIdentifier, splitNames, BUILTINS, walkExpression,
 } from './expr.js';
 import { findFunction, isIncomplete, walkStatements } from './model.js';
 
@@ -9,8 +9,17 @@ const INT_MIN = -2147483648;
 const INT_MAX = 2147483647;
 
 const val = (t, v) => ({ t, v });
-const CONTROL_KINDS = new Set(['if', 'while', 'do', 'for', 'breakpoint']);
+// Thrown by a Return shape and caught where the function is invoked, so it unwinds any nesting of loops and branches.
+class ReturnSignal {
+  constructor(value, stmt) {
+    this.value = value;
+    this.stmt = stmt;
+  }
+}
+
+const CONTROL_KINDS = new Set(['if', 'case', 'while', 'do', 'for', 'breakpoint']);
 const isNum = x => x.t === 'Integer' || x.t === 'Real';
+const isText = x => x.t === 'String' || x.t === 'Char';
 
 export function formatReal(v) {
   if (!Number.isFinite(v)) return String(v);
@@ -20,6 +29,8 @@ export function formatReal(v) {
 
 export function formatValue(x) {
   if (!x) return '?';
+  if (x.e !== undefined) return x.e;
+  if (x.rec) return `{${Object.entries(x.v).map(([k, f]) => `${k}: ${f ? formatValue(f) : '?'}`).join(', ')}}`;
   switch (x.t) {
     case 'Integer': return String(x.v);
     case 'Real': return formatReal(x.v);
@@ -54,6 +65,10 @@ export function parseInputValue(text, type) {
       if (['false', 'falso', 'no'].includes(l)) return val('Boolean', false);
       throw new FlowError('errIllegalValue', { value: text, type });
     }
+    case 'Char': {
+      if ([...String(text)].length !== 1) throw new FlowError('errIllegalValue', { value: text, type });
+      return val('Char', String(text));
+    }
     default:
       return val('String', String(text));
   }
@@ -63,21 +78,72 @@ export function parseInputValue(text, type) {
 function coerce(x, type) {
   if (x.t === type) return x;
   if (type === 'Real' && x.t === 'Integer') return val('Real', x.v);
+  if (type === 'String' && x.t === 'Char') return val('String', x.v);
   return null;
 }
 
 /* ---------- static checks run before execution ---------- */
 
+const BUILTIN_TYPE_NAMES = new Set(['integer', 'real', 'string', 'boolean', 'char']);
+
+// Checks the user-defined types: unique valid names, distinct enum values, known and non-recursive field types.
+function validateTypes(program) {
+  const types = program.types || [];
+  const names = new Set();
+  const enumValues = new Set();
+  for (const d of types) {
+    const key = d.name.toLowerCase();
+    if (!isValidIdentifier(d.name) || BUILTIN_TYPE_NAMES.has(key) || names.has(key)) throw new FlowError('errDuplicateDefinition', { name: d.name });
+    names.add(key);
+  }
+  for (const d of types) {
+    if (d.kind === 'enum') {
+      if (!d.values.length) throw new FlowError('errTypeEmpty', { name: d.name });
+      for (const v of d.values) {
+        if (!isValidIdentifier(v) || enumValues.has(v.toLowerCase())) throw new FlowError('errDuplicateDefinition', { name: v });
+        enumValues.add(v.toLowerCase());
+      }
+    } else {
+      if (!d.fields.length) throw new FlowError('errTypeEmpty', { name: d.name });
+      const seen = new Set();
+      for (const f of d.fields) {
+        if (!isValidIdentifier(f.name) || seen.has(f.name.toLowerCase())) throw new FlowError('errDuplicateDefinition', { name: f.name });
+        seen.add(f.name.toLowerCase());
+        if (!BUILTIN_TYPE_NAMES.has(f.type.toLowerCase()) && !names.has(f.type.toLowerCase())) throw new FlowError('errTypeUndefined', { name: f.type });
+      }
+    }
+  }
+  // A record cannot contain itself, directly or through other records.
+  const byName = new Map(types.map(d => [d.name.toLowerCase(), d]));
+  const visiting = new Set();
+  const visit = d => {
+    if (d.kind !== 'record') return;
+    if (visiting.has(d.name.toLowerCase())) throw new FlowError('errTypeRecursive', { name: d.name });
+    visiting.add(d.name.toLowerCase());
+    for (const f of d.fields) { const inner = byName.get(f.type.toLowerCase()); if (inner) visit(inner); }
+    visiting.delete(d.name.toLowerCase());
+  };
+  types.forEach(visit);
+}
+
 export function validateProgram(program) {
+  validateTypes(program);
   const seen = new Set();
   if (!findFunction(program, 'Main')) throw new FlowError('errFunctionUndefined', { name: 'Main' });
   for (const f of program.functions) {
     const lower = f.name.toLowerCase();
     if (seen.has(lower) || BUILTINS[lower]) throw new FlowError('errDuplicateDefinition', { name: f.name });
     seen.add(lower);
+    let returns = false;
     for (const s of walkStatements(f.body)) {
       if (s.kind === 'comment') continue;
       if (isIncomplete(s)) throw new FlowError('errIncomplete', {}, s.id);
+      if (s.kind === 'return') {
+        returns = true;
+        const hasValue = s.expression.trim() !== '';
+        if (f.type === 'None' && hasValue) throw new FlowError('errReturnValueInProcedure', { name: f.name }, s.id);
+        if (f.type !== 'None' && !hasValue) throw new FlowError('errReturnNeedsValue', { name: f.name }, s.id);
+      }
       try {
         for (const text of expressionsOf(s)) {
           const ast = parseExpression(text);
@@ -86,6 +152,12 @@ export function validateProgram(program) {
               throw new FlowError('errFunctionUndefined', { name: n.name });
             }
           }
+        }
+        if (s.kind === 'constant') {
+          if (!isValidIdentifier(s.name.trim())) throw new FlowError('errIdentifierInvalid', { name: s.name });
+          let v = parseExpression(s.value);
+          if (v.k === 'un' && v.op === '-') v = v.e;
+          if (v.k !== 'lit') throw new FlowError('errConstantLiteral');
         }
         if (s.kind === 'declare') {
           for (const name of splitNames(s.names)) {
@@ -100,17 +172,22 @@ export function validateProgram(program) {
         throw e;
       }
     }
+    // A function with a result needs a way to produce it: a Return shape or a return variable.
+    if (f.type !== 'None' && !f.variable && !returns) throw new FlowError('errNoReturn', { name: f.name });
   }
 }
 
 function expressionsOf(s) {
   switch (s.kind) {
-    case 'declare': return s.array ? [s.size] : [];
+    case 'declare': return s.array ? [s.lower, s.upper, ...(s.lower2.trim() ? [s.lower2, s.upper2] : [])] : [];
     case 'assign': return [s.variable, s.expression];
-    case 'input': case 'read': return [s.variable];
+    case 'input': case 'read': case 'getrecord': case 'putrecord': return [s.variable];
     case 'for': return [s.variable, s.start, s.end, s.step || '1'];
     case 'breakpoint': return s.always ? [] : [s.expression];
+    case 'return': return s.expression.trim() ? [s.expression] : [];
     case 'close': case 'comment': return [];
+    case 'constant': return [s.value];
+    case 'case': return [s.expression, ...s.branches.flatMap(b => parseCaseValues(b.values).flatMap(v => (v.to === null ? [v.from] : [v.from, v.to])))];
     default: return [s.expression];
   }
 }
@@ -131,6 +208,12 @@ export class Interpreter {
     this.frames = [];
     this.file = null;
     this.astCache = new Map();
+    // User-defined types by lower-case name, and enum members by lower-case name.
+    this.types = new Map((program.types || []).map(d => [d.name.toLowerCase(), d]));
+    this.enumMembers = new Map();
+    for (const d of program.types || []) {
+      if (d.kind === 'enum') d.values.forEach((v, i) => this.enumMembers.set(v.toLowerCase(), { type: d.name, index: i, name: v }));
+    }
   }
 
   ast(text) {
@@ -146,6 +229,51 @@ export class Interpreter {
     return this.frames[this.frames.length - 1];
   }
 
+  isKnownType(type) {
+    return BUILTIN_TYPE_NAMES.has(String(type).toLowerCase()) || this.types.has(String(type).toLowerCase());
+  }
+
+  // Value a freshly declared record variable starts with: every field uninitialised (nested records created).
+  newRecord(typeName) {
+    const def = this.types.get(typeName.toLowerCase());
+    const v = {};
+    for (const f of def.fields) v[f.name] = this.types.get(f.type.toLowerCase())?.kind === 'record' ? this.newRecord(f.type) : null;
+    return { t: def.name, v, rec: true };
+  }
+
+  cloneValue(x) {
+    if (!x?.rec) return x;
+    const v = {};
+    for (const [k, f] of Object.entries(x.v)) v[k] = this.cloneValue(f);
+    return { t: x.t, v, rec: true };
+  }
+
+  isRecordType(type) { return this.types.get(String(type).toLowerCase())?.kind === 'record'; }
+
+  isEnumType(type) { return this.types.get(String(type).toLowerCase())?.kind === 'enum'; }
+
+  // Type of an assignment target (a variable, array element or record field).
+  *targetType(target) {
+    if (target.k === 'field') {
+      const base = yield* this.ev(target.e);
+      if (!base.rec) throw new FlowError('errNotRecord');
+      const def = this.types.get(base.t.toLowerCase());
+      const f = def.fields.find(x => x.name.toLowerCase() === target.name.toLowerCase());
+      if (!f) throw new FlowError('errFieldUndefined', { name: target.name, type: base.t });
+      return f.type;
+    }
+    return this.lookup(target.name).type;
+  }
+
+  parseInput(text, type) {
+    if (this.isEnumType(type)) {
+      const m = this.enumMembers.get(String(text).trim().toLowerCase());
+      if (!m || m.type.toLowerCase() !== type.toLowerCase()) throw new FlowError('errIllegalValue', { value: text, type });
+      return { t: m.type, v: m.index, e: m.name };
+    }
+    return parseInputValue(text, type);
+  }
+
   *run() {
     validateProgram(this.program);
     const main = findFunction(this.program, 'Main');
@@ -157,7 +285,7 @@ export class Interpreter {
   }
 
   closeFile() {
-    if (this.file && this.file.mode === 'write') {
+    if (this.file && (this.file.mode === 'write' || this.file.mode === 'random')) {
       this.host.files.write(this.file.name, this.file.lines.map(l => l + '\n').join(''));
     }
     this.file = null;
@@ -167,18 +295,34 @@ export class Interpreter {
     if (this.frames.length >= this.maxStack) throw new FlowError('errStackOverflow');
     const frame = { func, vars: new Map(), order: [], declaredBy: new Map() };
     func.params.forEach((p, i) => {
-      const rec = p.array ? args[i] : { name: p.name, type: p.type, array: false, value: args[i], param: true };
+      const rec = p.array || p.byref ? args[i] : { name: p.name, type: p.type, array: false, value: args[i], param: true };
       frame.vars.set(p.name.toLowerCase(), rec);
       frame.order.push({ label: p.name, rec, param: true });
     });
     this.frames.push(frame);
     try {
       yield { type: 'terminal', func, which: 'start' };
-      yield* this.block(func.body);
       let result = null;
-      if (func.type !== 'None') {
+      let returned = null;
+      try {
+        yield* this.block(func.body);
+      } catch (e) {
+        if (!(e instanceof ReturnSignal)) throw e;
+        returned = e;
+      }
+      if (returned) {
+        // An explicit Return wins over the "return variable" of the function.
+        if (func.type === 'None') {
+          if (returned.value) throw new FlowError('errReturnValueInProcedure', { name: func.name }, returned.stmt.id);
+        } else {
+          if (!returned.value) throw new FlowError('errReturnNeedsValue', { name: func.name }, returned.stmt.id);
+          result = coerce(returned.value, func.type);
+          if (!result) throw new FlowError('errAssignTypeMismatch', { name: func.name }, returned.stmt.id);
+        }
+      } else if (func.type !== 'None') {
+        if (!func.variable) throw new FlowError('errNoReturn', { name: func.name });
         const rec = frame.vars.get(func.variable.toLowerCase());
-        if (!func.variable || !rec) throw new FlowError('errMissingReturnVariable', { name: func.name });
+        if (!rec) throw new FlowError('errMissingReturnVariable', { name: func.name });
         if (rec.value == null) throw new FlowError('errVariableUninitialized', { name: rec.name });
         result = coerce(rec.value, func.type);
         if (!result) throw new FlowError('errAssignTypeMismatch', { name: func.name });
@@ -233,12 +377,22 @@ export class Interpreter {
     switch (s.kind) {
       case 'declare': {
         let size = 0;
+        let dims = null;
         if (s.array) {
-          const n = yield* this.ev(this.ast(s.size));
-          if (n.t !== 'Integer') throw new FlowError('errSubscriptTypeMismatch');
-          if (n.v < 1) throw new FlowError('errIllegalValue', { value: n.v, type: 'Integer' });
-          size = n.v;
+          dims = [];
+          const bounds = [[s.lower, s.upper]];
+          if (s.lower2.trim()) bounds.push([s.lower2, s.upper2]);
+          size = 1;
+          for (const [lo, hi] of bounds) {
+            const a = yield* this.ev(this.ast(lo));
+            const b = yield* this.ev(this.ast(hi));
+            if (a.t !== 'Integer' || b.t !== 'Integer') throw new FlowError('errSubscriptTypeMismatch');
+            if (b.v < a.v) throw new FlowError('errIllegalValue', { value: `${a.v}:${b.v}`, type: 'Integer' });
+            dims.push({ lo: a.v, n: b.v - a.v + 1 });
+            size *= b.v - a.v + 1;
+          }
         }
+        if (!this.isKnownType(s.type)) throw new FlowError('errTypeUndefined', { name: s.type });
         for (const name of splitNames(s.names)) {
           if (!isValidIdentifier(name)) throw new FlowError('errIdentifierInvalid', { name });
           const key = name.toLowerCase();
@@ -246,8 +400,8 @@ export class Interpreter {
           // Re-running the same Declare (e.g. inside a loop) re-creates the variable.
           if (existing && frame.declaredBy.get(key) !== s.id) throw new FlowError('errDuplicateDefinition', { name });
           const rec = s.array
-            ? { name, type: s.type, array: true, items: new Array(size).fill(null) }
-            : { name, type: s.type, array: false, value: null };
+            ? { name, type: s.type, array: true, dims, items: this.isRecordType(s.type) ? Array.from({ length: size }, () => this.newRecord(s.type)) : new Array(size).fill(null) }
+            : { name, type: s.type, array: false, value: this.isRecordType(s.type) ? this.newRecord(s.type) : null };
           if (existing) {
             const entry = frame.order.find(o => o.rec === existing);
             entry.rec = rec;
@@ -259,18 +413,70 @@ export class Interpreter {
         }
         return;
       }
+      case 'constant': {
+        const name = s.name.trim();
+        const key = name.toLowerCase();
+        const existing = frame.vars.get(key);
+        if (existing && frame.declaredBy.get(key) !== s.id) throw new FlowError('errDuplicateDefinition', { name });
+        const v = yield* this.ev(this.ast(s.value));
+        const rec = { name, type: v.t, array: false, value: v, constant: true };
+        if (existing) frame.order.find(o => o.rec === existing).rec = rec;
+        else frame.order.push({ label: name, rec });
+        frame.vars.set(key, rec);
+        frame.declaredBy.set(key, s.id);
+        return;
+      }
+      case 'case': {
+        const sel = yield* this.ev(this.ast(s.expression));
+        const selNode = { k: 'value', v: sel };
+        let chosen = null, label = 'OTHERWISE';
+        search:
+        for (const b of s.branches) {
+          for (const item of parseCaseValues(b.values)) {
+            const from = this.ast(item.from);
+            const hit = item.to === null
+              ? (yield* this.binary({ op: '==', l: selNode, r: from })).v
+              : (yield* this.binary({ op: '>=', l: selNode, r: from })).v
+                && (yield* this.binary({ op: '<=', l: selNode, r: this.ast(item.to) })).v;
+            if (hit) { chosen = b.body; label = b.values; break search; }
+          }
+        }
+        yield { type: 'decision', stmt: s, func: frame.func, value: label };
+        yield* this.block(chosen || s.otherwise);
+        return;
+      }
+      case 'return': {
+        const value = s.expression.trim() ? yield* this.ev(this.ast(s.expression)) : null;
+        // Like other simple shapes, a Return gives the trace table a row.
+        yield { type: 'after', stmt: s, func: frame.func };
+        throw new ReturnSignal(value, s);
+      }
       case 'assign': {
         const target = this.ast(s.variable);
-        if (target.k !== 'var') throw new FlowError('errIdentifierInvalid', { name: s.variable });
+        if (target.k !== 'var' && target.k !== 'field') throw new FlowError('errIdentifierInvalid', { name: s.variable });
+        if (target.k === 'var' && !target.index) {
+          // Whole-array assignment: both sides must be arrays of the same type and shape.
+          const dst = this.lookup(target.name);
+          const src = this.ast(s.expression);
+          if (dst.array && src.k === 'var' && !src.index) {
+            const from = this.lookup(src.name);
+            const same = from.array && from.type === dst.type && from.dims.length === dst.dims.length
+              && from.dims.every((d, i) => d.n === dst.dims[i].n);
+            if (!same) throw new FlowError('errAssignTypeMismatch', { name: dst.name });
+            if (dst.constant) throw new FlowError('errAssignConstant', { name: dst.name });
+            dst.items = from.items.slice();
+            return;
+          }
+        }
         const value = yield* this.ev(this.ast(s.expression));
         yield* this.store(target, value);
         return;
       }
       case 'input': {
         const target = parseTarget(s.variable);
-        const rec = this.lookup(target.name);
-        const text = yield { type: 'input', name: s.variable, varType: rec.type };
-        yield* this.store(target, parseInputValue(text ?? '', rec.type));
+        const type = yield* this.targetType(target);
+        const text = yield { type: 'input', name: s.variable, varType: type };
+        yield* this.store(target, this.parseInput(text ?? '', type));
         return;
       }
       case 'output': {
@@ -301,6 +507,7 @@ export class Interpreter {
         if (target.k !== 'var' || target.index) throw new FlowError('errIdentifierInvalid', { name: s.variable });
         const rec = this.lookup(target.name);
         if (rec.array) throw new FlowError('errMissingSubscript', { name: rec.name });
+        if (rec.constant) throw new FlowError('errAssignConstant', { name: rec.name });
         const start = yield* this.ev(this.ast(s.start));
         const end = yield* this.ev(this.ast(s.end));
         const step = yield* this.ev(this.ast(s.step || '1'));
@@ -341,7 +548,21 @@ export class Interpreter {
         if (this.file) throw new FlowError('errFileAlreadyOpen');
         const name = yield* this.ev(this.ast(s.expression));
         if (name.t !== 'String' || !name.v.trim()) throw new FlowError('errIllegalValue', { value: formatValue(name), type: 'String' });
-        if (s.mode === 'read') {
+        if (s.mode === 'random') {
+          // A random file holds one record per line (JSON); the record number is the line number.
+          let lines = [];
+          try {
+            const old = this.host.files.read(name.v).replace(/\r\n?/g, '\n').split('\n');
+            if (old.length && old[old.length - 1] === '') old.pop();
+            lines = old;
+          } catch { /* a missing file is created when closed */ }
+          try {
+            this.host.files.write(name.v, lines.map(l => l + '\n').join(''));
+          } catch {
+            throw new FlowError('errCannotAccessFile', { name: name.v });
+          }
+          this.file = { name: name.v, mode: 'random', lines, pos: 0 };
+        } else if (s.mode === 'read') {
           let text;
           try {
             text = this.host.files.read(name.v);
@@ -352,12 +573,21 @@ export class Interpreter {
           if (lines.length && lines[lines.length - 1] === '') lines.pop();
           this.file = { name: name.v, mode: 'read', lines, pos: 0 };
         } else {
+          // Append keeps the existing lines; write starts from an empty file.
+          let lines = [];
+          if (s.mode === 'append') {
+            try {
+              const old = this.host.files.read(name.v).replace(/\r\n?/g, '\n').split('\n');
+              if (old.length && old[old.length - 1] === '') old.pop();
+              lines = old;
+            } catch { /* a missing file is simply created */ }
+          }
           try {
-            this.host.files.write(name.v, '');
+            this.host.files.write(name.v, lines.map(l => l + '\n').join(''));
           } catch {
             throw new FlowError('errCannotAccessFile', { name: name.v });
           }
-          this.file = { name: name.v, mode: 'write', lines: [] };
+          this.file = { name: name.v, mode: 'write', lines };
         }
         return;
       }
@@ -370,9 +600,34 @@ export class Interpreter {
         if (this.file.mode !== 'read') throw new FlowError('errInvalidFileMode');
         if (this.file.pos >= this.file.lines.length) throw new FlowError('errReadPastEnd');
         const target = parseTarget(s.variable);
-        const rec = this.lookup(target.name);
+        const type = yield* this.targetType(target);
         const line = this.file.lines[this.file.pos++];
-        yield* this.store(target, parseInputValue(line, rec.type));
+        yield* this.store(target, this.parseInput(line, type));
+        return;
+      }
+      case 'seek': {
+        if (!this.file) throw new FlowError('errFileNotOpen');
+        if (this.file.mode !== 'random') throw new FlowError('errInvalidFileMode');
+        const a = yield* this.ev(this.ast(s.expression));
+        if (a.t !== 'Integer') throw new FlowError('errSubscriptTypeMismatch');
+        if (a.v < 0) throw new FlowError('errIllegalValue', { value: a.v, type: 'Integer' });
+        this.file.pos = a.v;
+        return;
+      }
+      case 'getrecord': {
+        if (!this.file) throw new FlowError('errFileNotOpen');
+        if (this.file.mode !== 'random') throw new FlowError('errInvalidFileMode');
+        const raw = this.file.lines[this.file.pos];
+        if (!raw) throw new FlowError('errReadPastEnd');
+        yield* this.store(parseTarget(s.variable), JSON.parse(raw));
+        return;
+      }
+      case 'putrecord': {
+        if (!this.file) throw new FlowError('errFileNotOpen');
+        if (this.file.mode !== 'random') throw new FlowError('errInvalidFileMode');
+        const v = yield* this.ev(this.ast(s.variable));
+        while (this.file.lines.length < this.file.pos) this.file.lines.push('');
+        this.file.lines[this.file.pos] = JSON.stringify(v);
         return;
       }
       case 'write': {
@@ -388,12 +643,24 @@ export class Interpreter {
   }
 
   *store(target, value) {
+    if (target.k === 'field') {
+      const base = yield* this.ev(target.e);
+      if (!base.rec) throw new FlowError('errNotRecord');
+      const def = this.types.get(base.t.toLowerCase());
+      const f = def.fields.find(x => x.name.toLowerCase() === target.name.toLowerCase());
+      if (!f) throw new FlowError('errFieldUndefined', { name: target.name, type: base.t });
+      const ok = coerce(value, f.type);
+      if (!ok) throw new FlowError('errAssignTypeMismatch', { name: `${target.name}` });
+      base.v[f.name] = this.cloneValue(ok);
+      return;
+    }
     const rec = this.lookup(target.name);
-    const converted = coerce(value, rec.type);
+    if (rec.constant) throw new FlowError('errAssignConstant', { name: rec.name });
+    const converted = this.cloneValue(coerce(value, rec.type));
     if (!converted) throw new FlowError('errAssignTypeMismatch', { name: rec.name });
     if (target.index) {
       if (!rec.array) throw new FlowError('errNotArray', { name: rec.name });
-      const i = yield* this.subscript(target.index, rec);
+      const i = yield* this.subscript(target, rec);
       rec.items[i] = converted;
     } else {
       if (rec.array) throw new FlowError('errMissingSubscript', { name: rec.name });
@@ -401,22 +668,44 @@ export class Interpreter {
     }
   }
 
+  // Flat position of node (a var with one or two indices) inside the array rec.
   *subscript(node, rec) {
-    const i = yield* this.ev(node);
-    if (i.t !== 'Integer') throw new FlowError('errSubscriptTypeMismatch');
-    if (i.v < 0 || i.v >= rec.items.length) throw new FlowError('errBadSubscript', { index: i.v, name: rec.name });
-    return i.v;
+    const given = node.index2 ? 2 : 1;
+    if (given !== rec.dims.length) throw new FlowError(given < rec.dims.length ? 'errMissingSubscript' : 'errNotArray', { name: rec.name });
+    let pos = 0;
+    for (let d = 0; d < given; d++) {
+      const i = yield* this.ev(d === 0 ? node.index : node.index2);
+      if (i.t !== 'Integer') throw new FlowError('errSubscriptTypeMismatch');
+      const k = i.v - rec.dims[d].lo;
+      if (k < 0 || k >= rec.dims[d].n) throw new FlowError('errBadSubscript', { index: i.v, name: rec.name });
+      pos = pos * rec.dims[d].n + k;
+    }
+    return pos;
   }
 
   *ev(node) {
     switch (node.k) {
       case 'lit': return val(node.type, node.value);
       case 'paren': return yield* this.ev(node.e);
+      case 'field': {
+        const base = yield* this.ev(node.e);
+        if (!base.rec) throw new FlowError('errNotRecord');
+        const def = this.types.get(base.t.toLowerCase());
+        const f = def.fields.find(x => x.name.toLowerCase() === node.name.toLowerCase());
+        if (!f) throw new FlowError('errFieldUndefined', { name: node.name, type: base.t });
+        const x = base.v[f.name];
+        if (!x) throw new FlowError('errVariableUninitialized', { name: node.name });
+        return x;
+      }
       case 'var': {
+        if (!node.index && !this.currentFrame.vars.has(node.name.toLowerCase())) {
+          const m = this.enumMembers.get(node.name.toLowerCase());
+          if (m) return { t: m.type, v: m.index, e: m.name };
+        }
         const rec = this.lookup(node.name);
         if (node.index) {
           if (!rec.array) throw new FlowError('errNotArray', { name: rec.name });
-          const i = yield* this.subscript(node.index, rec);
+          const i = yield* this.subscript(node, rec);
           const x = rec.items[i];
           if (!x) throw new FlowError('errVariableUninitialized', { name: `${rec.name}[${i}]` });
           return x;
@@ -435,6 +724,7 @@ export class Interpreter {
         return val('Boolean', !x.v);
       }
       case 'bin': return yield* this.binary(node);
+      case 'value': return node.v;
       case 'call': {
         const r = yield* this.callFunction(node, true);
         return r;
@@ -460,12 +750,12 @@ export class Interpreter {
     switch (op) {
       case '&': return val('String', formatValue(l) + formatValue(r));
       case '+':
-        if (l.t === 'String' || r.t === 'String') {
+        if (isText(l) || isText(r)) {
           if (l.t === 'Boolean' || r.t === 'Boolean') throw new FlowError('errMathMismatch');
           return val('String', formatValue(l) + formatValue(r));
         }
       // falls through
-      case '-': case '*': case '/': case '%': case '^': {
+      case '-': case '*': case '/': case '%': case '^': case 'div': {
         if (!isNum(l) || !isNum(r)) throw new FlowError('errMathMismatch');
         const ints = l.t === 'Integer' && r.t === 'Integer';
         switch (op) {
@@ -475,6 +765,9 @@ export class Interpreter {
           case '/':
             if (r.v === 0) throw new FlowError('errDivideByZero');
             return makeReal(l.v / r.v);
+          case 'div':
+            if (r.v === 0) throw new FlowError('errDivideByZero');
+            return makeInt(Math.trunc(l.v / r.v));
           case '%':
             if (r.v === 0) throw new FlowError('errModulusByZero');
             return ints ? makeInt(l.v % r.v) : makeReal(l.v % r.v);
@@ -487,13 +780,13 @@ export class Interpreter {
         break;
       }
       case '==': case '!=': {
-        const same = (isNum(l) && isNum(r)) || l.t === r.t;
+        const same = (isNum(l) && isNum(r)) || l.t === r.t || (isText(l) && isText(r));
         if (!same) throw new FlowError('errEqualityTypeMismatch');
         const eq = l.v === r.v;
         return val('Boolean', op === '==' ? eq : !eq);
       }
       default: {
-        const ok = (isNum(l) && isNum(r)) || (l.t === 'String' && r.t === 'String');
+        const ok = (isNum(l) && isNum(r)) || (isText(l) && isText(r)) || (l.t === r.t && this.isEnumType(l.t));
         if (!ok) throw new FlowError('errCompareMismatch');
         const a = l.v, b = r.v;
         const res = op === '<' ? a < b : op === '<=' ? a <= b : op === '>' ? a > b : a >= b;
@@ -519,10 +812,29 @@ export class Interpreter {
         // Arrays are passed by reference.
         if (a.k !== 'var' || a.index) throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
         const rec = this.lookup(a.name);
-        if (!rec.array || rec.type !== p.type) throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
+        if (!rec.array || rec.type !== p.type || rec.dims.length !== (p.dims === 2 ? 2 : 1)) throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
         args.push(rec);
+      } else if (p.byref) {
+        // By reference: the callee works on the caller's variable (or array element).
+        if (a.k !== 'var') throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
+        const rec = this.lookup(a.name);
+        if (rec.constant) throw new FlowError('errAssignConstant', { name: rec.name });
+        let target = rec;
+        if (a.index) {
+          if (!rec.array) throw new FlowError('errNotArray', { name: rec.name });
+          const pos = yield* this.subscript(a, rec);
+          target = {
+            name: p.name, type: rec.type, array: false, param: true,
+            get value() { return rec.items[pos]; },
+            set value(v) { rec.items[pos] = v; },
+          };
+        } else if (rec.array) {
+          throw new FlowError('errMissingSubscript', { name: rec.name });
+        }
+        if (target.type !== p.type) throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
+        args.push(target);
       } else {
-        const v = coerce(yield* this.ev(a), p.type);
+        const v = this.cloneValue(coerce(yield* this.ev(a), p.type));
         if (!v) throw new FlowError('errArgumentTypeMismatch', { name: func.name, index: i + 1 });
         args.push(v);
       }
@@ -553,7 +865,7 @@ export class Interpreter {
     for (let i = 0; i < node.args.length; i++) {
       const v = yield* this.ev(node.args[i]);
       const want = def.args[i];
-      const ok = want === 'Any' || (want === 'Number' ? isNum(v) : v.t === want);
+      const ok = want === 'Any' || (want === 'Number' ? isNum(v) : want === 'String' ? isText(v) : v.t === want);
       if (!ok) throw new FlowError('errArgumentTypeMismatch', { name: def.name, index: i + 1 });
       args.push(v);
     }
@@ -569,6 +881,20 @@ export class Interpreter {
         return val('String', a.v[b.v]);
       case 'cos': return makeReal(Math.cos(a.v));
       case 'int': return makeInt(Math.trunc(a.v));
+      case 'lcase': return val(a.t, a.v.toLowerCase());
+      case 'ucase': return val(a.t, a.v.toUpperCase());
+      case 'left':
+        if (b.v < 0 || b.v > a.v.length) throw new FlowError('errIllegalValue', { value: formatValue(b), type: 'Integer' });
+        return val('String', a.v.slice(0, b.v));
+      case 'right':
+        if (b.v < 0 || b.v > a.v.length) throw new FlowError('errIllegalValue', { value: formatValue(b), type: 'Integer' });
+        return val('String', a.v.slice(a.v.length - b.v));
+      case 'mid': {
+        const c = args[2];
+        if (b.v < 1 || c.v < 0 || b.v - 1 + c.v > a.v.length) throw new FlowError('errIllegalValue', { value: `${b.v}, ${c.v}`, type: 'Integer' });
+        return val('String', a.v.substr(b.v - 1, c.v));
+      }
+      case 'rand': if (a.v <= 0) throw illegal(); return makeReal(Math.random() * a.v);
       case 'len': return makeInt(a.v.length);
       case 'log': if (a.v <= 0) throw illegal(); return makeReal(Math.log(a.v));
       case 'log10': if (a.v <= 0) throw illegal(); return makeReal(Math.log10(a.v));

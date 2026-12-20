@@ -124,6 +124,7 @@ const KEYWORDS = {
   cpp: 'int double char bool void if else while for do return include define true false const static using namespace string vector auto',
   java: 'public private static class void int double boolean String if else while for do return new import true false throws',
   python: 'def if else elif while for in range return import and or not True False None pass break class global print input',
+  pseudocode: 'DECLARE INTEGER REAL STRING BOOLEAN ARRAY OF IF THEN ELSE ENDIF WHILE ENDWHILE BYREF BYVAL CASE OF OTHERWISE ENDCASE CONSTANT REPEAT UNTIL FOR TO STEP NEXT FUNCTION PROCEDURE RETURNS RETURN ENDFUNCTION ENDPROCEDURE CALL INPUT OUTPUT OPENFILE READFILE WRITEFILE CLOSEFILE READ WRITE AND OR NOT MOD DIV TRUE FALSE',
 };
 
 function highlight(line, lang) {

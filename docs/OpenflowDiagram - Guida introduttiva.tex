@@ -279,7 +279,7 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   \endhead
   \bottomrule
   \endfoot
-  Dichiara & Crea una o più variabili di un tipo (Integer, Real, String, Boolean), anche come array. & \code{Integer n, i} \textperiodcentered\ \code{Real Array voti[10]} \\
+  Dichiara & Crea una o più variabili di un tipo (Integer, Real, String, Char, Boolean o un tipo tuo), anche come array a una o due dimensioni, con limiti a scelta. & \code{Integer n, i} \textperiodcentered\ \code{Real Array voti[10]} \\
   Assegna & Calcola un'espressione e ne mette il risultato in una variabile. & \code{somma = somma + x} \\
   Input & Chiede un valore all'utente nella Console e lo salva in una variabile. & \code{Input nome} \\
   Output & Mostra un valore o un testo nella Console. Il simbolo nel blocco indica se poi \textbf{va a capo} (\nlbadge{$\hookleftarrow$}) o se il prossimo output \textbf{continua sulla stessa riga} (\nlbadge{$\rightarrow$}). & \code{Output "Ciao, " \& nome} \\
@@ -290,10 +290,16 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   Ripeti & Esegue il corpo almeno una volta e lo ripete finché la condizione è vera (controllo alla fine). & \code{Ripeti \ldots\ mentre risposta != "no"} \\
   Commento & Una nota nel diagramma: non viene eseguita. & \code{Calcolo della media} \\
   Breakpoint & Mette in pausa l'esecuzione in quel punto (sempre o solo se una condizione è vera). & \code{Breakpoint: i == 5} \\
-  Apri file & Apre un file di testo in lettura o in scrittura. & \code{Apri file "dati.txt" (Lettura)} \\
+  Apri file & Apre un file di testo in lettura, scrittura, aggiunta o accesso casuale. & \code{Apri file "dati.txt" (Lettura)} \\
   Leggi file & Legge la riga successiva del file in una variabile. & \code{Leggi file x} \\
   Scrivi file & Scrive un valore come nuova riga del file. & \code{Scrivi file totale} \\
   Chiudi file & Chiude il file aperto (i dati scritti vengono salvati). & \code{Chiudi file} \\
+  Posiziona nel file & Sposta la posizione in un file ad accesso casuale (modalità Casuale). & \code{Posiziona nel file: 3} \\
+  Leggi record & Legge in una variabile il record alla posizione corrente di un file casuale. & \code{Leggi record alunno} \\
+  Scrivi record & Scrive un valore come record di un file casuale. & \code{Scrivi record alunno} \\
+  Caso & Sceglie tra più rami in base al valore di un'espressione: ogni ramo ha uno o più valori (anche intervalli \code{1 to 5}) e c'è un ramo Altrimenti. & \code{Caso voto} \\
+  Costante & Definisce un valore che non può più cambiare. & \code{Costante Limite = 10} \\
+  Ritorna & Esce subito dalla funzione (o termina Main) restituendo il valore indicato; può stare anche dentro Se, Caso e cicli. Nelle procedure si usa senza valore. & \code{Ritorna k} \\
 \end{longtable}
 
 \subsection{Lavorare con i blocchi}
@@ -322,6 +328,7 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   \pill{ofPrimaryLight}{ofNoteTitle}{Integer} & numeri interi: \code{42}, \code{-7} \\
   \pill{purple!12}{purple!80!black}{Real} & numeri con la virgola: \code{3.14} \\
   \pill{orange!15}{orange!70!black}{String} & testo: \code{"ciao"} \\
+  \pill{orange!15}{orange!70!black}{Char} & un solo carattere tra apici singoli: \code{'A'} \\
   \pill{ofTipBg}{ofTipTitle}{Boolean} & \code{true} o \code{false} \\
   \bottomrule
 \end{tabularx}
@@ -333,6 +340,7 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   \midrule
   \code{+ - * /} & aritmetica (\code{/} dà sempre un Real: \code{7 / 2 = 3.5}) \\
   \code{\%} o \code{mod} & resto della divisione \\
+  \code{div} & divisione intera: \code{7 div 2 = 3} \\
   \code{\^{}} & potenza: \code{2 \^{} 10} \\
   \code{\&} & unisce testi e valori \\
   \code{== != < <= > >=} & confronti (anche \code{=} e \code{<>}) \\
@@ -365,6 +373,10 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   \code{ToString(x)} & converte in testo \\
   \code{ToFixed(x, d)} & testo con $d$ cifre decimali \\
   \code{Size(a)} & numero di elementi di un array \\
+  \code{LCase(s), UCase(s)} & testo in minuscolo / maiuscolo \\
+  \code{Left(s, n), Right(s, n)} & primi / ultimi $n$ caratteri \\
+  \code{Mid(s, i, n)} & $n$ caratteri a partire dalla posizione $i$ (da $1$) \\
+  \code{Rand(n)} & numero Real casuale da $0$ (incluso) a $n$ (escluso) \\
   \code{EOF()} & vero se il file aperto in lettura è finito \\
   \code{Pi} & la costante $\pi$ \\
 \end{longtable}
@@ -380,8 +392,16 @@ Non serve ricordare i nomi: nelle finestre dei blocchi, accanto a ogni campo con
 \end{figure}
 
 \begin{notebox}
-Gli array partono da $0$: un \code{Integer Array v[5]} ha gli elementi \code{v[0]} \ldots\ \code{v[4]}. Maiuscole e minuscole nei nomi non contano (\code{Somma} e \code{somma} sono la stessa variabile).
+Di solito gli array partono da $0$: un \code{Integer Array v[5]} ha gli elementi \code{v[0]} \ldots\ \code{v[4]}. Nel blocco Dichiara puoi però scegliere il \textbf{limite inferiore} (per esempio \code{1} \ldots\ \code{30}) e aggiungere una \textbf{seconda dimensione}: \code{m[r, c]}. Assegnando un array a un altro (\code{b = a}) se ne fa una copia. Maiuscole e minuscole nei nomi non contano (\code{Somma} e \code{somma} sono la stessa variabile).
 \end{notebox}
+
+\subsection{Tipi definiti dall'utente}
+Con \textbf{Programma \menuarrow{} Tipi di dato\ldots} crei i tuoi tipi, che poi compaiono nel blocco Dichiara, nei parametri delle funzioni e negli array:
+\begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
+  \item \textbf{Enumerato}: un elenco di nomi, per esempio \code{Primavera, Estate, Autunno, Inverno}. I valori si confrontano e si usano nel blocco Caso.
+  \item \textbf{Record}: un insieme di campi con tipi diversi, per esempio \code{Nome} (String), \code{Anno} (Integer), \code{Classe} (Char). Si usa con il punto: \code{alunno.Nome}, \code{classe[i].Anno}.
+\end{itemize}
+I tipi vengono salvati nel file \code{.fprg} e tradotti in tutti i linguaggi (struct e enum in C e C++, classi in Java e Python, \code{TYPE \ldots\ ENDTYPE} in pseudocodice). Se rinomini un tipo, correggi a mano i blocchi Dichiara che lo usano.
 
 % ==================== 6. ESEGUIRE E FARE DEBUG ====================
 \section{Eseguire e fare debug}
@@ -435,7 +455,7 @@ Il pannello \textbf{Variabili} mostra il valore di ogni variabile mentre il prog
 
 % ==================== 8. FUNZIONI ====================
 \section{Funzioni}
-Un programma può avere, oltre a \textbf{Main}, altre funzioni. Usa il pulsante \textbf{+} della barra (o \textbf{Programma \menuarrow{} Aggiungi funzione}) e scegli nome, tipo restituito, variabile restituita e parametri. Il menu a tendina nella barra mostra la funzione da modificare.
+Un programma può avere, oltre a \textbf{Main}, altre funzioni. Usa il pulsante \textbf{+} della barra (o \textbf{Programma \menuarrow{} Aggiungi funzione}) e scegli nome, tipo restituito e parametri. Il valore si restituisce con il blocco \textbf{Ritorna} (anche dentro un Se o un ciclo; dopo di esso la funzione finisce subito). La \emph{variabile restituita} è facoltativa: se la indichi e la funzione termina senza Ritorna, viene restituito il suo valore. Il menu a tendina nella barra mostra la funzione da modificare.
 
 \begin{figure}[htbp]
   \centering
@@ -454,7 +474,8 @@ Un programma può avere, oltre a \textbf{Main}, altre funzioni. Usa il pulsante 
 \begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
   \item Una funzione che restituisce un valore si usa nelle espressioni: \code{"Somma = " \& Somma(v)}.
   \item Una funzione senza valore (tipo \textbf{Nessuno}) si esegue con il blocco \textbf{Chiama}.
-  \item I parametri normali ricevono una copia del valore; gli \textbf{array} sono passati per riferimento (la funzione può modificarli).
+  \item I parametri normali ricevono una copia del valore (\textbf{ByVal}); gli \textbf{array} sono passati per riferimento (la funzione può modificarli).
+  \item Spuntando \textbf{ByRef} accanto a un parametro, la funzione modifica direttamente la variabile del chiamante (utile per uno scambio). In C e C++ il codice generato usa puntatori e riferimenti; in Java e Python passa per valore e lo segnala con un commento.
   \item Doppio clic sul blocco iniziale di una funzione per modificarne la definizione.
 \end{itemize}
 
@@ -466,7 +487,7 @@ Un programma può avere, oltre a \textbf{Main}, altre funzioni. Usa il pulsante 
 
 % ==================== 9. CODICE SORGENTE ====================
 \section{Codice sorgente}
-Il pulsante \textbf{Codice} (\kbd{F4}) apre una finestra mobile con il programma tradotto in \textbf{C, C++, Java o Python}. La traduzione si aggiorna mentre modifichi il diagramma e, durante l'esecuzione, evidenzia la riga del blocco corrente. Trascina la finestra dal titolo e ridimensionala dall'angolo in basso a destra.
+Il pulsante \textbf{Codice} (\kbd{F4}) apre una finestra mobile con il programma tradotto in \textbf{C, C++, Java, Python o Pseudocode (Cambridge)}. Il pseudocodice segue la guida ufficiale Cambridge IGCSE/A Level (\code{IF \ldots\ ENDIF}, \code{FOR \ldots\ NEXT}, \code{CASE OF}, \code{DECLARE}, \code{OPENFILE}, \ldots). La traduzione si aggiorna mentre modifichi il diagramma e, durante l'esecuzione, evidenzia la riga del blocco corrente. Trascina la finestra dal titolo e ridimensionala dall'angolo in basso a destra.
 
 \begin{figure}[htbp]
   \centering
@@ -485,6 +506,61 @@ Il pulsante \textbf{Codice} (\kbd{F4}) apre una finestra mobile con il programma
 \begin{tipbox}
 \textbf{Copia} mette il codice negli appunti, \textbf{Salva su file\ldots} lo salva con l'estensione giusta (\code{.c}, \code{.cpp}, \code{.java}, \code{.py}), pronto da compilare o eseguire.
 \end{tipbox}
+
+% ==================== SCRIVERE IN PSEUDOCODICE ====================
+\section{Scrivere in pseudocodice}
+Il diagramma non è l'unico punto di partenza: puoi anche \textbf{scrivere prima lo pseudocodice} e lasciare che OpenflowDiagram costruisca i blocchi.
+\begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
+  \item \textbf{File \menuarrow{} Nuovo da pseudocodice\ldots} apre l'editor vuoto, \textbf{File \menuarrow{} Importa pseudocodice\ldots} carica un file di testo (\code{.txt}, \code{.pseudo}), \textbf{Programma \menuarrow{} Modifica come pseudocodice\ldots} mostra il programma corrente come pseudocodice e lo riscrive quando applichi le modifiche (si annulla con \kbd{Ctrl}+\kbd{Z}).
+  \item A sinistra scrivi, a destra vedi \textbf{l'anteprima del diagramma} che si aggiorna mentre digiti (un menu permette di scegliere la funzione). Gli errori indicano la riga, e un clic sul numero la seleziona; mentre c'è un errore resta visibile l'ultima anteprima valida, attenuata. \kbd{Tab} inserisce tre spazi.
+  \item \textbf{Esempio} inserisce un programma di prova. \textbf{Crea il diagramma} sostituisce il programma con quello descritto.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{pseudo-editor.png}
+  \caption{L'editor di pseudocodice con l'anteprima del diagramma.}
+\end{figure}
+
+\subsection{Due esempi}
+Un programma con un array, un ciclo e una condizione (il test sul voto è fatto sulla media):
+\begin{quote}\small
+\begin{verbatim}
+DECLARE voti : ARRAY[1:3] OF INTEGER
+DECLARE i, somma : INTEGER
+somma <- 0
+FOR i <- 1 TO 3
+   INPUT voti[i]
+   somma <- somma + voti[i]
+NEXT i
+IF somma / 3 >= 6 THEN
+   OUTPUT "Promosso"
+ELSE
+   OUTPUT "Non promosso"
+ENDIF
+\end{verbatim}
+\end{quote}
+Una funzione con \code{RETURN} dentro un ciclo e dentro un \code{IF}: restituisce la posizione di \code{x} oppure $-1$.
+\begin{quote}\small
+\begin{verbatim}
+FUNCTION Trova(a : ARRAY[0:4] OF INTEGER, x : INTEGER) RETURNS INTEGER
+   DECLARE k : INTEGER
+   FOR k <- 0 TO 4
+      IF a[k] = x THEN
+         RETURN k
+      ENDIF
+   NEXT k
+   RETURN -1
+ENDFUNCTION
+\end{verbatim}
+\end{quote}
+
+\subsection{Cosa si può scrivere}
+La sintassi è quella della guida Cambridge IGCSE/A Level, le parole chiave si scrivono in maiuscolo o minuscolo: \code{DECLARE} (anche array \code{ARRAY[1:10] OF INTEGER}, a una o due dimensioni), \code{CONSTANT}, assegnamento con \code{←} (o \code{<-}), \code{INPUT}, \code{OUTPUT} (anche con più valori separati da virgola), \code{IF \ldots\ THEN \ldots\ ELSE \ldots\ ENDIF}, \code{WHILE \ldots\ DO \ldots\ ENDWHILE}, \code{REPEAT \ldots\ UNTIL}, \code{FOR \ldots\ TO \ldots\ STEP \ldots\ NEXT}, \code{CASE OF} (con intervalli \code{1 TO 5} e istruzione sulla stessa riga), \code{PROCEDURE}/\code{FUNCTION} con \code{BYVAL}/\code{BYREF} e \code{CALL}, \code{TYPE} (enumerati e record), i comandi sui file (\code{OPENFILE}, \code{READFILE}, \code{WRITEFILE}, \code{CLOSEFILE}, \code{SEEK}, \code{GETRECORD}, \code{PUTRECORD}) e le funzioni \code{LENGTH}, \code{MID}, \code{LEFT}, \code{RIGHT}, \code{UCASE}, \code{LCASE}, \code{INT}, \code{RAND}, \code{ROUND}, \code{CHR}, \code{ASC}. I commenti \code{//} diventano blocchi Commento.
+
+\begin{notebox}
+Non sono supportati la programmazione a oggetti, i tipi \code{DATE}, gli insiemi e i puntatori. \code{RETURN} può comparire in qualsiasi punto: diventa un blocco Ritorna. Le variabili usate senza \code{DECLARE} vengono dichiarate automaticamente (con un avviso e un tipo dedotto: per \code{INPUT} un numero se il programma ci fa dei calcoli, altrimenti un testo); l'opzione si può togliere.
+\end{notebox}
 
 % ==================== 10. TABELLA DI TRACCIA ====================
 \section{Tabella di traccia}
@@ -543,6 +619,9 @@ Il pulsante \textbf{File} della barra apre il pannello omonimo, che mostra il co
   \caption{Passo passo nell'esempio ``File'': le prime due righe sono già state lette (ora \code{x} vale 4) e nel pannello File è evidenziata la terza, la prossima che \textbf{Leggi file} leggerà.}
 \end{figure}
 
+\subsection{File ad accesso casuale}
+Con la modalità \textbf{Casuale} del blocco Apri file il file è una sequenza di \textbf{record}, uno per riga, numerati da 1. \textbf{Posiziona nel file} sceglie il record, \textbf{Leggi record} lo legge in una variabile (anche di un tipo record) e \textbf{Scrivi record} lo scrive. L'esempio \textbf{FileCasuale} mostra il procedimento. Nel codice C, C++, Java e Python questi blocchi non sono tradotti (compare un commento); lo pseudocodice li traduce in \code{SEEK}, \code{GETRECORD} e \code{PUTRECORD}.
+
 \subsection{Salvare, aprire, esportare}
 \begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
   \item \textbf{File \menuarrow{} Salva / Apri}: programmi in formato \code{.fprg}; puoi anche trascinare un file sulla finestra.
@@ -551,6 +630,47 @@ Il pulsante \textbf{File} della barra apre il pannello omonimo, che mostra il co
   \item \textbf{File \menuarrow{} Stampa}: stampa tutte le funzioni, una per pagina.
   \item \textbf{Programma \menuarrow{} Attributi del programma}: nome, autori e descrizione salvati nel file.
 \end{itemize}
+
+% ==================== CIRCUITI LOGICI E SQL ====================
+\section{Circuiti logici e SQL}
+Il menu \textbf{Strumenti} contiene due laboratori indipendenti dai programmi a blocchi, pensati per il programma di Computer Science: i circuiti logici e le query SQL.
+
+\subsection{Circuiti logici}
+\textbf{Strumenti \menuarrow{} Circuiti logici\ldots} ha tre schede.
+\begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
+  \item \textbf{Espressione}: scrivi una o più espressioni, una per riga (\code{Q = A AND NOT B OR C}). Gli operatori sono \code{AND OR NOT NAND NOR XOR XNOR}, oppure \code{\& | ! \^{} +}; \code{A'} significa NOT A. Appaiono subito la \textbf{tabella di verità} e, per ogni uscita, l'espressione \textbf{semplificata} (somma di prodotti e prodotto di somme), i mintermini, gli implicanti primi e la \textbf{mappa di Karnaugh} con 2--4 variabili. Il controllo finale conferma che la forma semplificata è equivalente all'originale.
+  \item \textbf{Circuito}: costruisci il circuito con ingressi, porte e uscite. \textbf{Crea il circuito} lo disegna a partire dall'espressione (anche semplificata). A mano, aggiungi gli elementi dalla barra, trascinali e collega il cerchio a destra di un elemento al cerchio a sinistra di un altro. Un clic su un ingresso ne cambia il valore: i fili diventano verdi quando portano 1, le uscite si accendono e la tabella evidenzia la riga corrispondente. Vale anche il contrario: \textbf{clicca una riga della tabella di verità} e gli ingressi del circuito assumono quei valori, così vedi come cambia ogni filo. Sotto il disegno trovi l'espressione calcolata dal circuito; \textbf{Semplifica} la manda alla scheda Espressione.
+  \item \textbf{Porte}: il riferimento delle sette porte (NOT, AND, OR, NAND, NOR, XOR, XNOR) con simbolo, espressione, notazione dell'algebra booleana, tabella di verità e un'immagine per ricordarne il comportamento. \textbf{Provala} porta la porta nella scheda Espressione.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{logic-circuit.png}
+  \caption{Un sommatore completo: con $A=1$, $B=0$ e $C_{in}=0$ la somma $S$ vale 1 e il riporto $C_{out}$ vale 0.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{logic-simplify.png}
+  \caption{Semplificazione di un'espressione: forme minime, implicanti primi e mappa di Karnaugh.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{logic-gates.png}
+  \caption{La scheda Porte: simbolo, espressione e tabella di verità di ogni porta.}
+\end{figure}
+
+\subsection{Visualizzatore SQL}
+\textbf{Strumenti \menuarrow{} Visualizzatore SQL\ldots} esegue query su database di esempio (\textit{Hospital}, con la tabella Patients usata nel programma Cambridge, \textit{School} e \textit{Shop}), su tabelle create con \code{CREATE TABLE} e \code{INSERT INTO} oppure su dati importati: apri \textbf{Importa tabella da CSV} nella colonna a sinistra, scegli il nome della tabella e incolla i dati (la prima riga contiene i nomi delle colonne; separatore virgola, punto e virgola o tabulazione; i tipi vengono riconosciuti). Sono supportati \code{SELECT} (anche \code{DISTINCT}), \code{FROM} con \code{JOIN}/\code{LEFT JOIN}, \code{WHERE} (con \code{AND OR NOT LIKE IN BETWEEN IS NULL}), \code{GROUP BY}, \code{HAVING}, \code{ORDER BY} (con \code{ASC}/\code{DESC} oppure \code{ASCENDING}/\code{DESCENDING}), \code{LIMIT} e le funzioni \code{COUNT SUM AVG MIN MAX UPPER LOWER LENGTH ROUND}. \kbd{Ctrl}+\kbd{Invio} esegue la query; il menu \textbf{Esempi di query} ne propone alcune.
+
+La scheda \textbf{Risultato} mostra la tabella finale. La scheda \textbf{Passaggi} mostra come il database esegue la query, clausola per clausola (FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT): ogni passaggio ha la sua tabella, e le righe scartate restano visibili, barrate in rosso.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{sql-steps.png}
+  \caption{I passaggi di una query con JOIN e GROUP BY.}
+\end{figure}
 
 % ==================== 12. PERSONALIZZARE ====================
 \section{Personalizzare OpenflowDiagram}
@@ -618,6 +738,14 @@ In \textbf{File \menuarrow{} Esempi} trovi:
   Input & lettura di testi, numeri e valori Boolean \\
   Stringhe & Len, Char, ToCode, ToChar, confronti tra testi \\
   File & scrittura e lettura di un file di testo \\
+  Cambridge & \code{div} e \code{mod}, funzioni su stringhe, aggiunta a un file \\
+  Casi & blocchi Caso e Costante \\
+  Array2D & array a due dimensioni, limiti inferiori e copia di array \\
+  Caratteri & tipo Char \\
+  PerRiferimento & parametri ByRef e ByVal (scambio di due valori) \\
+  Tipi & tipi enumerati e record, array di record, Caso su un enumerato \\
+  Ricerca & blocco Ritorna dentro cicli, Se e Caso; uscita anticipata da una procedura \\
+  FileCasuale & file ad accesso casuale con Posiziona, Leggi record e Scrivi record \\
   \bottomrule
 \end{tabularx}
 

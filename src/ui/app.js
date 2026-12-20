@@ -1,7 +1,7 @@
 // Application controller: editor state, commands, execution and file handling.
 import {
   createProgram, createStatement, createFunction, programToXml, programFromXml, findStatement,
-  cloneStatements, statementsToXml, statementsFromXml, walkStatements, BLOCKS,
+  cloneStatements, statementsToXml, statementsFromXml, walkStatements, childLists,
 } from '../core/model.js';
 import { Interpreter } from '../core/interpreter.js';
 import { FlowError, parseExpression } from '../core/expr.js';
@@ -11,8 +11,12 @@ import { layoutFunction, renderSvg, shapeIcon } from './chart.js';
 import { COLOR_SCHEMES, CHART_STYLES, caption } from './schemes.js';
 import {
   h, modal, alertBox, confirmBox, editStatement, hasEditor, editFunction, editAttributes, chooseFunctions,
-  editSettings, infoBox, isModalOpen, editTraceConfig,
+  editSettings, infoBox, isModalOpen, editTraceConfig, editType, setProgramTypes,
 } from './dialogs.js';
+import { openLogicTool } from './logic.js';
+import { editPseudocode } from './pseudo.js';
+import { generateCode } from '../core/codegen/index.js';
+import { openSqlTool } from './sql.js';
 import { TraceRecorder } from '../core/trace.js';
 import { renderTraceTable, traceToSvg } from './trace.js';
 import { ConsolePanel, VariablesPanel, CodePanel, FilePanel } from './panels.js';
@@ -23,7 +27,7 @@ const $ = sel => document.querySelector(sel);
 /* ---------- settings ---------- */
 
 const DEFAULT_SETTINGS = {
-  settingsVersion: 2, lang: 'it', scheme: 'system', style: 'standard', codeLang: 'cpp', codeOpen: false, speed: 'medium',
+  settingsVersion: 2, lang: 'en', scheme: 'system', style: 'standard', codeLang: 'cpp', codeOpen: false, speed: 'medium',
   ignoreBreakpoints: false, maxStack: 1000, zoom: 1, recent: [],
   panels: { console: true, variables: true, files: false },
   chat: true, lineNumbers: true, traceOnlyChanges: false, showStack: false, sideWidth: 420,
@@ -421,7 +425,7 @@ async function insertStatement(gap, kind) {
   markDirty();
   refresh();
   if (hasEditor(kind)) {
-    const changed = await editStatement(s, { functions: state.program.functions.slice(1) });
+    const changed = await editStatement(s, { functions: state.program.functions.slice(1), types: state.program.types });
     if (changed) {
       markDirty();
       refresh();
@@ -434,7 +438,7 @@ async function editSelected(id) {
   const found = findStatement(currentFunc().body, id);
   if (!found || !hasEditor(found.statement.kind)) return;
   const before = structuredClone(state.program);
-  if (await editStatement(found.statement, { functions: state.program.functions.slice(1) })) {
+  if (await editStatement(found.statement, { functions: state.program.functions.slice(1), types: state.program.types })) {
     state.undo.push({ program: before, funcIndex: state.funcIndex });
     state.redo = [];
     markDirty();
@@ -499,10 +503,10 @@ function pasteCommand() {
 /* ---------- popup menus ---------- */
 
 const INSERT_GROUPS = [
-  ['groupBasic', ['declare', 'assign', 'input', 'output', 'if', 'call']],
+  ['groupBasic', ['declare', 'constant', 'assign', 'input', 'output', 'if', 'case', 'call']],
   ['groupLoops', ['while', 'for', 'do']],
-  ['groupOther', ['comment', 'breakpoint']],
-  ['groupFiles', ['open', 'close', 'read', 'write']],
+  ['groupOther', ['return', 'comment', 'breakpoint']],
+  ['groupFiles', ['open', 'close', 'read', 'write', 'seek', 'getrecord', 'putrecord']],
 ];
 
 function closePopup() {
@@ -646,6 +650,7 @@ function zoomBy(f) {
 
 async function addFunction() {
   if (guardRunning()) return;
+  setProgramTypes(state.program.types);
   const f = createFunction('');
   const others = state.program.functions.map(x => x.name);
   if (!(await editFunction(f, others, { isNew: true }))) return;
@@ -659,6 +664,7 @@ async function addFunction() {
 
 async function editFunctionAt(index) {
   if (guardRunning() || index === 0) return;
+  setProgramTypes(state.program.types);
   const f = state.program.functions[index];
   const copy = structuredClone(f);
   const others = state.program.functions.filter((_, i) => i !== index).map(x => x.name);
@@ -704,6 +710,40 @@ async function importFunctions() {
   }
   markDirty();
   refresh();
+}
+
+/* ---------- user-defined types ---------- */
+
+async function manageTypes() {
+  if (guardRunning()) return;
+  const types = state.program.types || (state.program.types = []);
+  setProgramTypes(types);
+  let close;
+  const summary = d => (d.kind === 'enum' ? `${d.name} = (${d.values.join(', ')})` : `${d.name} { ${d.fields.map(f => `${f.name}: ${f.type}`).join('; ')} }`);
+  const rows = types.map((d, i) => h('div', { class: 'func-row' },
+    h('span', { class: 'type-summary' }, summary(d)),
+    h('button', { class: 'small', onclick: () => close({ act: 'edit', index: i }) }, t('editShape').replace('…', '')),
+    h('button', { class: 'small', onclick: () => close({ act: 'delete', index: i }) }, t('delete'))));
+  const res = await modal({
+    title: t('manageTypes').replace('…', ''), wide: true,
+    body: h('div', { class: 'func-manager' }, rows.length ? rows : h('p', { class: 'muted' }, t('noTypes'))),
+    buttons: [{ label: t('add'), value: 'add' }, { label: t('close'), value: null, primary: true }],
+    bind: c => { close = c; },
+  });
+  if (!res) return;
+  if (res === 'add') {
+    const d = { name: '', kind: 'enum', values: [] };
+    if (await editType(d, types.map(x => x.name))) { saveUndo(); types.push(d); markDirty(); refresh(); }
+  } else if (res.act === 'edit') {
+    const copy = structuredClone(types[res.index]);
+    if (await editType(copy, types.map(x => x.name))) { saveUndo(); types[res.index] = copy; markDirty(); refresh(); }
+  } else if (res.act === 'delete') {
+    saveUndo();
+    types.splice(res.index, 1);
+    markDirty();
+    refresh();
+  }
+  manageTypes();
 }
 
 async function manageFunctions() {
@@ -1150,6 +1190,49 @@ async function openFile() {
   }
 }
 
+/* ---------- pseudocode ---------- */
+
+const pseudoPreview = func => chartSvg(func, true);
+
+// File › New from pseudocode / Import pseudocode: a whole new program written (or loaded) as pseudocode.
+async function pseudocodeToProgram(mode) {
+  if (!(await confirmDiscard())) return;
+  let text = '';
+  let name = '';
+  if (mode === 'import') {
+    const res = await api.openDialog({ filters: [{ name: t('pseudoImportFilter'), extensions: ['txt', 'pseudo', 'psc'] }, { name: '*', extensions: ['*'] }] });
+    if (!res) return;
+    text = res.text;
+    name = api.basename(res.path).replace(/\.[^.]+$/, '');
+  }
+  const openText = async () => (await api.openDialog({ filters: [{ name: t('pseudoImportFilter'), extensions: ['txt', 'pseudo', 'psc'] }, { name: '*', extensions: ['*'] }] }))?.text ?? null;
+  const program = await editPseudocode({ title: t(mode ? 'importPseudocode' : 'newFromPseudocode').replace('…', ''), text, preview: pseudoPreview, openFile: openText });
+  if (!program) return;
+  if (name) program.attributes.name = name;
+  loadProgram(program, null);
+  state.dirty = true;
+  updateTitle();
+  status(t('pseudoApplied'));
+}
+
+// Program › Edit as pseudocode: the current program is shown as pseudocode and rewritten from it.
+async function editAsPseudocode() {
+  if (guardRunning()) return;
+  const text = generateCode(state.program, 'pseudocode', messages()).map(l => l.text).join('\n');
+  const program = await editPseudocode({
+    title: t('editAsPseudocode').replace('…', ''), text, note: t('pseudoRoundTripNote'), applyLabel: t('pseudoApplyEdit'), preview: pseudoPreview,
+  });
+  if (!program) return;
+  saveUndo();
+  program.attributes = { ...state.program.attributes, edited: new Date().toISOString() };
+  state.program = program;
+  state.funcIndex = 0;
+  state.selection = [];
+  markDirty();
+  refresh();
+  status(t('pseudoApplied'));
+}
+
 async function save(forceDialog = false) {
   let path = state.filePath;
   if (!path || forceDialog) {
@@ -1227,6 +1310,9 @@ const commands = {
     loadProgram(createProgram(), null);
   },
   open: openFile,
+  newFromPseudocode: () => pseudocodeToProgram(null),
+  importPseudocode: () => pseudocodeToProgram('import'),
+  editAsPseudocode,
   save: () => save(false),
   saveAs: () => save(true),
   print: printChart,
@@ -1253,9 +1339,8 @@ const commands = {
     const info = selectedInfo();
     if (info && state.layout?.gaps) {
       const selectedStmt = info.block[info.start];
-      if (selectedStmt && ['for', 'while', 'do', 'if'].includes(selectedStmt.kind)) {
-        const slot = selectedStmt.kind === 'if' ? 'then' : 'body';
-        const insideIdx = state.layout.gaps.findIndex(g => g.parent === selectedStmt && g.slot === slot);
+      if (selectedStmt && ['for', 'while', 'do', 'if', 'case'].includes(selectedStmt.kind)) {
+        const insideIdx = state.layout.gaps.findIndex(g => g.parent === selectedStmt && (selectedStmt.kind !== 'if' || g.slot === 'then'));
         if (insideIdx >= 0) gapIndex = insideIdx;
         else {
           const gIdx = state.layout.gaps.findIndex(g => g.list === info.block && g.index === info.end + 1);
@@ -1297,7 +1382,7 @@ const commands = {
     const strip = list => {
       for (let i = list.length - 1; i >= 0; i--) {
         if (list[i].kind === 'breakpoint') list.splice(i, 1);
-        else for (const b of BLOCKS[list[i].kind] || []) strip(list[i][b]);
+        else for (const inner of childLists(list[i])) strip(inner);
       }
     };
     for (const f of state.program.functions) strip(f.body);
@@ -1306,6 +1391,7 @@ const commands = {
   },
   addFunction,
   manageFunctions,
+  manageTypes,
   async attributes() {
     if (await editAttributes(state.program.attributes)) markDirty();
   },
@@ -1336,6 +1422,8 @@ const commands = {
   guide: () => api.openGuide(),
   about: () => infoBox(t('about'), `<p><b>OpenflowDiagram</b> ${api.version}</p><p>${t('aboutText')}</p>`),
   toggleDevTools: () => api?.toggleDevTools?.(),
+  logicTool: () => openLogicTool(),
+  sqlTool: () => openSqlTool(),
 };
 
 for (const name of Object.keys(LAYOUTS)) commands[name] = () => applyLayout(name);
@@ -1424,7 +1512,7 @@ function buildMenu() {
   const radio = (id, label, checked) => ({ id, label, type: 'radio', checked });
   const template = [
     { label: t('file'), submenu: [
-      item('new'), item('open'),
+      item('new'), item('newFromPseudocode'), item('open'), item('importPseudocode'),
       { label: t('recent'), submenu: settings.recent.length ? settings.recent.map(p => ({ id: `recent:${p}`, label: p })) : [{ label: '—', enabled: false }] },
       { label: t('examples'), submenu: examples.length ? examples.map(p => ({ id: `example:${p}`, label: api.basename(p).replace(/\.fprg$/, '') })) : [{ label: '—', enabled: false }] },
       { type: 'separator' }, item('save'), item('saveAs'), { type: 'separator' },
@@ -1439,7 +1527,7 @@ function buildMenu() {
       item('run'), item('step'), item('pause'), item('stop'), { type: 'separator' },
       { label: t('speed'), submenu: Object.keys(SPEEDS).map(s => radio(`speed_${s}`, t(`speed${s[0].toUpperCase()}${s.slice(1)}`), settings.speed === s)) },
       item('ignoreBreakpoints', { type: 'checkbox', checked: settings.ignoreBreakpoints }), item('removeBreakpoints'),
-      { type: 'separator' }, item('addFunction'), item('manageFunctions'), item('attributes'),
+      { type: 'separator' }, item('addFunction'), item('manageFunctions'), item('manageTypes'), item('editAsPseudocode'), item('attributes'),
     ] },
     { label: t('view'), submenu: [
       { id: 'panel_console', label: t('console'), type: 'checkbox', checked: settings.panels.console },
@@ -1453,7 +1541,7 @@ function buildMenu() {
       { label: t('colorScheme'), submenu: Object.entries(COLOR_SCHEMES).map(([k, v]) => radio(`scheme_${k}`, v.name, settings.scheme === k)) },
       { label: t('chartStyle'), submenu: Object.entries(CHART_STYLES).map(([k, v]) => radio(`style_${k}`, v.name, settings.style === k)) },
     ] },
-    { label: t('tools'), submenu: [item('settings')] },
+    { label: t('tools'), submenu: [item('logicTool'), item('sqlTool'), { type: 'separator' }, item('settings')] },
     { label: t('help'), submenu: [item('guide'), item('help', { label: t('documentation') }), { type: 'separator' }, item('toggleDevTools', { accelerator: 'F12' }), { type: 'separator' }, item('about')] },
   ];
   api.setMenu(template);

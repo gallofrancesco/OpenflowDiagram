@@ -25,6 +25,7 @@ function cellContent(col, row, program) {
     case 'block': return { text: row.block, cls: 'block' };
     case 'result':
       if (row.result === null) return { text: '', cls: '' };
+      if (typeof row.result === 'string') return { text: row.result, cls: '' };
       return { text: row.result ? t('trueWord') : t('falseWord'), cls: row.result ? 'yes' : 'no' };
     case 'output': return { text: row.output, cls: 'out' };
     default: {

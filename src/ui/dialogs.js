@@ -1,7 +1,7 @@
 // Modal dialogs: generic helpers plus the editors for shapes, functions and settings.
 import { t, LANGUAGES } from '../core/i18n.js';
 import { TYPES, RETURN_TYPES } from '../core/model.js';
-import { parseExpression, FlowError, isValidIdentifier, splitNames } from '../core/expr.js';
+import { parseExpression, parseCaseValues, FlowError, isValidIdentifier, splitNames } from '../core/expr.js';
 import { COLOR_SCHEMES, CHART_STYLES } from './schemes.js';
 import { GENERATORS } from '../core/codegen/index.js';
 import { traceableVariables, checkTraceExpression } from '../core/trace.js';
@@ -28,12 +28,12 @@ export const isModalOpen = () => openCount > 0;
  Opens a modal. `validate` may return an error string to keep it open.
  Resolves with the clicked button's value (or null when cancelled).
 */
-export function modal({ title, body, buttons = [{ label: t('ok'), value: 'ok', primary: true }, { label: t('cancel'), value: null }], validate, wide = false, bind }) {
+export function modal({ title, body, buttons = [{ label: t('ok'), value: 'ok', primary: true }, { label: t('cancel'), value: null }], validate, wide = false, cls = '', bind }) {
   return new Promise(resolve => {
     openCount++;
     const error = h('div', { class: 'dialog-error', role: 'alert' });
     const footer = h('div', { class: 'dialog-buttons' });
-    const box = h('div', { class: `dialog${wide ? ' wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    const box = h('div', { class: `dialog${wide ? ' wide' : ''}${cls ? ` ${cls}` : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'dialog-title' }, title),
       h('div', { class: 'dialog-body' }, body),
       error,
@@ -105,9 +105,9 @@ const exprInput = (value, mode = 'all') => textInput(value, { 'data-picker': mod
 
 // Built-in functions by group: [name, arguments shown in the signature (null = constant, no parentheses)].
 const FN_GROUPS = [
-  ['fnGroupMath', [['Abs', 'x'], ['Sqrt', 'x'], ['Int', 'x'], ['Sgn', 'x'], ['Random', 'n'], ['Log', 'x'], ['Log10', 'x'],
+  ['fnGroupMath', [['Abs', 'x'], ['Sqrt', 'x'], ['Int', 'x'], ['Sgn', 'x'], ['Random', 'n'], ['Rand', 'n'], ['Log', 'x'], ['Log10', 'x'],
     ['Sin', 'x'], ['Cos', 'x'], ['Tan', 'x'], ['ArcSin', 'x'], ['ArcCos', 'x'], ['ArcTan', 'x'], ['Pi', null]]],
-  ['fnGroupText', [['Len', 's'], ['Char', 's, i'], ['ToCode', 's'], ['ToChar', 'n']]],
+  ['fnGroupText', [['Len', 's'], ['Char', 's, i'], ['Left', 's, n'], ['Right', 's, n'], ['Mid', 's, i, n'], ['LCase', 's'], ['UCase', 's'], ['ToCode', 's'], ['ToChar', 'n']]],
   ['fnGroupConv', [['ToInteger', 'x'], ['ToReal', 'x'], ['ToString', 'x'], ['ToFixed', 'x, d']]],
   ['fnGroupOther', [['Size', 'a'], ['EOF', '']]],
 ];
@@ -200,7 +200,10 @@ const radio = (name, value, current, label) => h('label', { class: 'radio' },
   h('input', { type: 'radio', name, value, checked: value === current }), label);
 const radioValue = (root, name) => root.querySelector(`input[name="${name}"]:checked`)?.value;
 
-const typeOptions = () => TYPES.map(x => [x, x]);
+// The program's user-defined types, offered next to the built-in ones in every type list.
+let programTypes = [];
+export const setProgramTypes = list => { programTypes = list || []; };
+const typeOptions = () => [...TYPES, ...programTypes.map(d => d.name)].map(x => [x, x]);
 
 function syntaxCheck(text, label) {
   if (!String(text).trim()) return null;
@@ -219,6 +222,7 @@ function syntaxCheck(text, label) {
 // context.functions: the program's functions, offered by the ƒ(x) picker.
 export async function editStatement(s, context = {}) {
   pickerFunctions = context.functions || [];
+  if (context.types) setProgramTypes(context.types);
   const body = h('div', { class: 'form' });
   let read = () => ({});
   let checks = () => [];
@@ -227,17 +231,35 @@ export async function editStatement(s, context = {}) {
       const names = textInput(s.names);
       const type = select(s.type, typeOptions());
       const isArray = h('input', { type: 'checkbox', checked: s.array });
-      const size = exprInput(s.size);
-      const sizeField = field(t('arraySize'), size);
-      const sync = () => { sizeField.style.display = isArray.checked ? '' : 'none'; };
+      const lo = exprInput(s.lower || '0'), up = exprInput(s.upper);
+      const second = h('input', { type: 'checkbox', checked: !!s.lower2.trim() });
+      const lo2 = exprInput(s.lower2 || '0'), up2 = exprInput(s.upper2);
+      const firstRow = h('div', { class: 'row' }, field(t('arrayLower'), lo), field(t('arrayUpper'), up));
+      const secondRow = h('div', { class: 'row' }, field(t('arrayLower'), lo2), field(t('arrayUpper'), up2));
+      const secondLabel = h('label', { class: 'check' }, second, t('secondDim'));
+      const sync = () => {
+        firstRow.style.display = secondLabel.style.display = isArray.checked ? '' : 'none';
+        secondRow.style.display = isArray.checked && second.checked ? '' : 'none';
+      };
       isArray.addEventListener('change', sync);
+      second.addEventListener('change', sync);
       sync();
       body.append(field(t('variableNames'), names), field(t('type'), type),
-        h('label', { class: 'check' }, isArray, t('isArray')), sizeField);
-      read = () => ({ names: names.value.trim(), type: type.value, array: isArray.checked, size: isArray.checked ? size.value.trim() : '' });
+        h('label', { class: 'check' }, isArray, t('isArray')), firstRow, secondLabel, secondRow);
+      read = () => {
+        const arr = isArray.checked, two = arr && second.checked;
+        return {
+          names: names.value.trim(), type: type.value, array: arr,
+          lower: arr ? lo.value.trim() : '0', upper: arr ? up.value.trim() : '',
+          lower2: two ? lo2.value.trim() : '', upper2: two ? up2.value.trim() : '',
+        };
+      };
       checks = v => [
         ...splitNames(v.names).filter(n => !isValidIdentifier(n)).map(n => t('invalidName', { name: n })),
-        v.array ? syntaxCheck(v.size, t('arraySize')) : null,
+        v.array ? syntaxCheck(v.lower, t('arrayLower')) : null,
+        v.array ? syntaxCheck(v.upper, t('arrayUpper')) : null,
+        v.lower2 || v.upper2 ? syntaxCheck(v.lower2, t('arrayLower')) : null,
+        v.lower2 || v.upper2 ? syntaxCheck(v.upper2, t('arrayUpper')) : null,
       ];
       break;
     }
@@ -248,11 +270,18 @@ export async function editStatement(s, context = {}) {
       checks = x => [syntaxCheck(x.variable, t('variableName')), syntaxCheck(x.expression, t('expression'))];
       break;
     }
-    case 'input': case 'read': {
+    case 'input': case 'read': case 'getrecord': case 'putrecord': {
       const v = textInput(s.variable);
       body.append(field(t('variableName'), v));
       read = () => ({ variable: v.value.trim() });
       checks = x => [syntaxCheck(x.variable, t('variableName'))];
+      break;
+    }
+    case 'return': {
+      const e = exprInput(s.expression);
+      body.append(field(t('expression'), e, t('returnHint')));
+      read = () => ({ expression: e.value.trim() });
+      checks = x => [x.expression ? syntaxCheck(x.expression, t('expression')) : null];
       break;
     }
     case 'output': {
@@ -277,6 +306,52 @@ export async function editStatement(s, context = {}) {
       body.append(field(t('condition'), e));
       read = () => ({ expression: e.value.trim() });
       checks = x => [syntaxCheck(x.expression, t('condition'))];
+      break;
+    }
+    case 'constant': {
+      const n = textInput(s.name), v = exprInput(s.value);
+      body.append(field(t('constantName'), n), field(t('constantValue'), v, '3.14, "testo", TRUE'));
+      read = () => ({ name: n.value.trim(), value: v.value.trim() });
+      checks = x => [
+        x.name && !isValidIdentifier(x.name) ? t('invalidName', { name: x.name }) : null,
+        syntaxCheck(x.value, t('constantValue')),
+      ];
+      break;
+    }
+    case 'case': {
+      const sel = exprInput(s.expression);
+      const list = h('div', { class: 'case-branches' });
+      // Existing rows keep their branch (and so its statements); new rows start empty.
+      const rows = s.branches.map(b => ({ branch: b, input: textInput(b.values) }));
+      const draw = () => {
+        list.replaceChildren(...rows.map((r, i) => h('div', { class: 'expr-row' }, r.input,
+          h('button', {
+            type: 'button', title: t('removeBranch'), 'aria-label': t('removeBranch'), disabled: rows.length < 2,
+            onclick: () => { rows.splice(i, 1); draw(); },
+          }, '✕'))));
+      };
+      draw();
+      const add = h('button', {
+        type: 'button',
+        onclick: () => { const r = { branch: null, input: textInput('') }; rows.push(r); draw(); r.input.focus(); },
+      }, t('addBranch'));
+      body.append(field(t('expression'), sel), field(t('caseValues'), list, t('caseHint')), add);
+      read = () => ({ expression: sel.value.trim(), branches: rows.map(r => ({ values: r.input.value.trim(), body: r.branch ? r.branch.body : [] })) });
+      checks = x => [
+        syntaxCheck(x.expression, t('expression')),
+        ...x.branches.map(b => {
+          if (!b.values) return t('caseValues');
+          try {
+            for (const v of parseCaseValues(b.values)) {
+              const err = syntaxCheck(v.from, t('caseValues')) || (v.to !== null ? syntaxCheck(v.to, t('caseValues')) : null);
+              if (err) return err;
+            }
+          } catch (e) {
+            return `${t('caseValues')}: ${e instanceof FlowError ? t(e.code, e.params) : e.message}`;
+          }
+          return null;
+        }),
+      ];
       break;
     }
     case 'for': {
@@ -311,13 +386,13 @@ export async function editStatement(s, context = {}) {
     }
     case 'open': {
       const e = exprInput(s.expression);
-      const mode = h('div', { class: 'radios' }, radio('mode', 'read', s.mode, t('modeRead')), radio('mode', 'write', s.mode, t('modeWrite')));
+      const mode = h('div', { class: 'radios' }, radio('mode', 'read', s.mode, t('modeRead')), radio('mode', 'write', s.mode, t('modeWrite')), radio('mode', 'append', s.mode, t('modeAppend')), radio('mode', 'random', s.mode, t('modeRandom')));
       body.append(field(t('fileName'), e, '"dati.txt"'), field(t('mode'), mode));
       read = () => ({ expression: e.value.trim(), mode: radioValue(body, 'mode') });
       checks = x => [syntaxCheck(x.expression, t('fileName'))];
       break;
     }
-    case 'write': {
+    case 'write': case 'seek': {
       const e = exprInput(s.expression);
       body.append(field(t('expression'), e));
       read = () => ({ expression: e.value.trim() });
@@ -340,6 +415,63 @@ export async function editStatement(s, context = {}) {
 
 export const hasEditor = kind => kind !== 'close';
 
+/* ---------- user-defined types ---------- */
+
+// Edits an enumerated or record type in place; `others` are the other types' names.
+export async function editType(def, others) {
+  const name = textInput(def.name);
+  const kind = h('div', { class: 'radios' }, radio('tkind', 'enum', def.kind, t('typeEnum')), radio('tkind', 'record', def.kind, t('typeRecord')));
+  const values = h('textarea', { rows: 5 }, (def.values || []).join('\n'));
+  const valuesField = field(t('typeValues'), values, t('typeValuesHint'));
+  const fields = (def.fields || []).map(f => ({ ...f }));
+  const list = h('div', { class: 'param-list' });
+  const fieldTypes = () => [...TYPES, ...others.filter(o => o !== def.name)];
+  const render = () => {
+    list.replaceChildren(...fields.map((f, i) => {
+      const n = textInput(f.name, { 'aria-label': t('fieldName'), oninput: e => { f.name = e.target.value.trim(); } });
+      const ty = select(f.type, fieldTypes().map(x => [x, x]));
+      ty.addEventListener('change', () => { f.type = ty.value; });
+      return h('div', { class: 'param-row' }, n, ty,
+        h('button', { title: t('remove'), onclick: () => { fields.splice(i, 1); render(); } }, '✕'));
+    }));
+  };
+  render();
+  const add = h('button', { type: 'button', onclick: () => { fields.push({ name: '', type: 'Integer' }); render(); list.querySelector('.param-row:last-child input')?.focus(); } }, `+ ${t('add')}`);
+  const fieldsField = h('div', { class: 'field' }, h('span', {}, t('typeFields')), list, add);
+  const sync = () => {
+    const isEnum = radioValue(body, 'tkind') === 'enum';
+    valuesField.style.display = isEnum ? '' : 'none';
+    fieldsField.style.display = isEnum ? 'none' : '';
+  };
+  const body = h('div', { class: 'form' }, field(t('typeName'), name), field(t('typeKind'), kind), valuesField, fieldsField);
+  body.addEventListener('change', sync);
+  sync();
+  const memberNames = () => values.value.split(/[\n,]/).map(v => v.trim()).filter(Boolean);
+  const result = await modal({
+    title: t('manageTypes').replace('…', ''), body, wide: true,
+    validate: () => {
+      const n = name.value.trim();
+      if (!isValidIdentifier(n) || TYPES.some(x => x.toLowerCase() === n.toLowerCase())) return t('invalidName', { name: n });
+      if (others.some(o => o.toLowerCase() === n.toLowerCase() && o !== def.name)) return t('duplicateName', { name: n });
+      const names = radioValue(body, 'tkind') === 'enum' ? memberNames() : fields.map(f => f.name);
+      if (!names.length) return t('errTypeEmpty', { name: n });
+      const seen = new Set();
+      for (const x of names) {
+        if (!isValidIdentifier(x)) return t('invalidName', { name: x });
+        if (seen.has(x.toLowerCase())) return t('duplicateName', { name: x });
+        seen.add(x.toLowerCase());
+      }
+      return null;
+    },
+  });
+  if (result !== 'ok') return false;
+  const isEnum = radioValue(body, 'tkind') === 'enum';
+  def.name = name.value.trim();
+  def.kind = isEnum ? 'enum' : 'record';
+  if (isEnum) { def.values = memberNames(); delete def.fields; } else { def.fields = fields; delete def.values; }
+  return true;
+}
+
 /* ---------- functions ---------- */
 
 // Edits a function definition (name, return type, parameters). `others` are the other functions' names.
@@ -347,7 +479,7 @@ export async function editFunction(func, others, { isNew = false } = {}) {
   const name = textInput(func.name);
   const ret = select(func.type, RETURN_TYPES.map(x => [x, x === 'None' ? t('none') : x]));
   const retVar = textInput(func.variable);
-  const retField = field(t('returnVariable'), retVar);
+  const retField = field(t('returnVariable'), retVar, t('returnVarHint'));
   const sync = () => { retField.style.display = ret.value === 'None' ? 'none' : ''; };
   ret.addEventListener('change', sync);
   sync();
@@ -358,15 +490,19 @@ export async function editFunction(func, others, { isNew = false } = {}) {
       const n = textInput(p.name, { 'aria-label': t('parameterName'), oninput: e => { p.name = e.target.value.trim(); } });
       const ty = select(p.type, typeOptions());
       ty.addEventListener('change', () => { p.type = ty.value; });
-      const arr = h('input', { type: 'checkbox', checked: p.array, onchange: e => { p.array = e.target.checked; } });
-      return h('div', { class: 'param-row' }, n, ty, h('label', { class: 'check' }, arr, t('isArray')),
+      const arr = h('input', { type: 'checkbox', checked: p.array, onchange: e => { p.array = e.target.checked; renderParams(); } });
+      const ref = h('input', { type: 'checkbox', checked: !!p.byref && !p.array, disabled: p.array, onchange: e => { p.byref = e.target.checked; } });
+      const dims = select(String(p.dims === 2 ? 2 : 1), [['1', '1D'], ['2', '2D']]);
+      dims.addEventListener('change', () => { p.dims = +dims.value; });
+      return h('div', { class: 'param-row' }, n, ty, h('label', { class: 'check' }, arr, t('isArray')), p.array ? dims : null,
+        h('label', { class: 'check', title: t('byRefHint') }, ref, 'ByRef'),
         h('button', { title: t('moveUp'), onclick: () => { if (i > 0) { [params[i - 1], params[i]] = [params[i], params[i - 1]]; renderParams(); } } }, '↑'),
         h('button', { title: t('moveDown'), onclick: () => { if (i < params.length - 1) { [params[i + 1], params[i]] = [params[i], params[i + 1]]; renderParams(); } } }, '↓'),
         h('button', { title: t('remove'), onclick: () => { params.splice(i, 1); renderParams(); } }, '✕'));
     }));
   };
   renderParams();
-  const addParam = h('button', { onclick: () => { params.push({ name: '', type: 'Integer', array: false }); renderParams(); list.querySelector('.param-row:last-child input')?.focus(); } }, `+ ${t('add')}`);
+  const addParam = h('button', { onclick: () => { params.push({ name: '', type: 'Integer', array: false, dims: 1, byref: false }); renderParams(); list.querySelector('.param-row:last-child input')?.focus(); } }, `+ ${t('add')}`);
   const body = h('div', { class: 'form' },
     field(t('functionName'), name),
     h('div', { class: 'row' }, field(t('returnType'), ret), retField),
@@ -378,7 +514,7 @@ export async function editFunction(func, others, { isNew = false } = {}) {
       const n = name.value.trim();
       if (!isValidIdentifier(n) || n.toLowerCase() === 'main') return t('invalidName', { name: n });
       if (others.some(o => o.toLowerCase() === n.toLowerCase())) return t('duplicateName', { name: n });
-      if (ret.value !== 'None' && !isValidIdentifier(retVar.value.trim())) return t('invalidName', { name: retVar.value.trim() });
+      if (ret.value !== 'None' && retVar.value.trim() && !isValidIdentifier(retVar.value.trim())) return t('invalidName', { name: retVar.value.trim() });
       const seen = new Set();
       for (const p of params) {
         if (!isValidIdentifier(p.name)) return t('invalidName', { name: p.name });

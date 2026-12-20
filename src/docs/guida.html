@@ -67,6 +67,7 @@ table.data th { background: var(--header); text-align: left; padding: 10px 14px;
 table.data td { padding: 9px 14px; border-bottom: 1px solid #efeff3; vertical-align: middle; }
 table.data tr:last-child td { border-bottom: none; }
 table.data.compact td { padding: 7px 14px; }
+pre.pseudo { background: #f4f6fa; border: 1px solid #d8dde6; border-radius: 6px; padding: 10px 14px; font: 13px/1.5 Consolas, 'Courier New', monospace; overflow-x: auto; }
 table.shapes td.icon { width: 140px; }
 table.shapes td.icon svg { display: block; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
@@ -110,7 +111,7 @@ footer { text-align: center; color: var(--muted); font-size: 14px; padding: 10px
 <div class="layout">
 <nav class="toc" aria-label="Indice">
   <div class="brand"><img src="../../build/icon.png" alt="">OpenflowDiagram</div>
-  <a href="#benvenuto"><span>1</span>Benvenuto in OpenflowDiagram</a><a href="#finestra"><span>2</span>La finestra principale</a><a href="#primo"><span>3</span>Il primo programma</a><a href="#blocchi"><span>4</span>I blocchi</a><a href="#linguaggio"><span>5</span>Tipi, operatori e funzioni</a><a href="#esecuzione"><span>6</span>Eseguire e fare debug</a><a href="#console"><span>7</span>Console e Variabili</a><a href="#funzioni"><span>8</span>Funzioni</a><a href="#codice"><span>9</span>Codice sorgente</a><a href="#traccia"><span>10</span>Tabella di traccia</a><a href="#file"><span>11</span>File, salvataggio ed esportazione</a><a href="#personalizza"><span>12</span>Personalizzare OpenflowDiagram</a><a href="#tasti"><span>13</span>Scorciatoie da tastiera</a><a href="#esempi"><span>14</span>Esempi ed esercizi</a><a href="#faq"><span>15</span>Domande frequenti</a>
+  <a href="#benvenuto"><span>1</span>Benvenuto in OpenflowDiagram</a><a href="#finestra"><span>2</span>La finestra principale</a><a href="#primo"><span>3</span>Il primo programma</a><a href="#blocchi"><span>4</span>I blocchi</a><a href="#linguaggio"><span>5</span>Tipi, operatori e funzioni</a><a href="#esecuzione"><span>6</span>Eseguire e fare debug</a><a href="#console"><span>7</span>Console e Variabili</a><a href="#funzioni"><span>8</span>Funzioni</a><a href="#codice"><span>9</span>Codice sorgente</a><a href="#pseudocodice"><span>10</span>Scrivere in pseudocodice</a><a href="#traccia"><span>11</span>Tabella di traccia</a><a href="#file"><span>12</span>File, salvataggio ed esportazione</a><a href="#strumenti"><span>13</span>Circuiti logici e SQL</a><a href="#personalizza"><span>14</span>Personalizzare OpenflowDiagram</a><a href="#tasti"><span>15</span>Scorciatoie da tastiera</a><a href="#esempi"><span>16</span>Esempi ed esercizi</a><a href="#faq"><span>17</span>Domande frequenti</a>
 </nav>
 <main>
 
@@ -207,7 +208,7 @@ della barra; il bordo tra diagramma e pannelli si trascina per cambiarne la larg
 <h2 id="blocchi"><span class="num">4</span>I blocchi</h2>
 <table class="data shapes">
 <thead><tr><th>Blocco</th><th>A cosa serve</th><th>Esempio</th></tr></thead>
-<tbody><tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#fff6d5" stroke="#d6a400" stroke-width="1.6"><rect x="2" y="2" width="112" height="38" rx="8"/><path fill="none" d="M11,2 L11,40 M2,11 L114,11"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Dichiara</text></g></svg></td><td>Crea una o più variabili di un tipo (Integer, Real, String, Boolean), anche come array.</td><td><code>Integer n, i  ·  Real Array voti[10]</code></td></tr>
+<tbody><tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#fff6d5" stroke="#d6a400" stroke-width="1.6"><rect x="2" y="2" width="112" height="38" rx="8"/><path fill="none" d="M11,2 L11,40 M2,11 L114,11"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Dichiara</text></g></svg></td><td>Crea una o più variabili di un tipo (Integer, Real, String, Char, Boolean o un tipo tuo), anche come array a una o due dimensioni, con limiti a scelta.</td><td><code>Integer n, i  ·  Real Array voti[10]</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#fff6d5" stroke="#d6a400" stroke-width="1.6"><rect x="2" y="2" width="112" height="38" rx="8"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Assegna</text></g></svg></td><td>Calcola un'espressione e ne mette il risultato in una variabile.</td><td><code>somma = somma + x</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#e2f6e7" stroke="#34c759" stroke-width="1.6"><polygon points="16,2 114,2 100,40 2,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Input</text></g></svg></td><td>Chiede un valore all'utente nella Console e lo salva in una variabile.</td><td><code>Input nome</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#e2f6e7" stroke="#34c759" stroke-width="1.6"><polygon points="2,2 100,2 114,40 16,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Output</text></g></svg></td><td>Mostra un valore o un testo nella Console. Il simbolo nel blocco indica se poi <b>va a capo</b> (<span class="nl">↵</span>) o se il prossimo output <b>continua sulla stessa riga</b> (<span class="nl">→</span>).</td><td><code>Output "Ciao, " & nome</code></td></tr>
@@ -218,10 +219,16 @@ della barra; il bordo tra diagramma e pannelli si trascina per cambiarne la larg
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#ffe6e4" stroke="#ff6961" stroke-width="1.6"><polygon points="18,2 98,2 114,21 98,40 18,40 2,21"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Ripeti</text></g></svg></td><td>Esegue il corpo almeno una volta e lo ripete finché la condizione è vera (controllo alla fine).</td><td><code>Ripeti … mentre risposta != "no"</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#f5f5f7" stroke="#aeaeb2" stroke-width="1.6"><rect class="comment-bg" x="2" y="2" width="112" height="38" stroke="none"/><path fill="none" d="M16,2 L2,2 L2,40 L16,40"/><text x="58" y="26" fill="#6e6e73" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Commento</text></g></svg></td><td>Una nota nel diagramma: non viene eseguita.</td><td><code>Calcolo della media</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#ff3b30" stroke="#d70015" stroke-width="1.6"><polygon points="14.666666666666666,2 101.33333333333333,2 114,14.666666666666666 114,27.333333333333336 101.33333333333333,40 14.666666666666666,40 2,27.333333333333336 2,14.666666666666666"/><text x="58" y="26" fill="#ffffff" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Breakpoint</text></g></svg></td><td>Mette in pausa l'esecuzione in quel punto (sempre o solo se una condizione è vera).</td><td><code>Breakpoint: i == 5</code></td></tr>
-<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="14,2 114,2 114,40 2,40 2,14"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Apri file</text></g></svg></td><td>Apre un file di testo in lettura o in scrittura.</td><td><code>Apri file "dati.txt" (Lettura)</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="14,2 114,2 114,40 2,40 2,14"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Apri file</text></g></svg></td><td>Apre un file di testo in lettura, scrittura, aggiunta o accesso casuale.</td><td><code>Apri file "dati.txt" (Lettura)</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="16,2 114,2 100,40 2,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Leggi file</text></g></svg></td><td>Legge la riga successiva del file in una variabile.</td><td><code>Leggi file x</code></td></tr>
 <tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="2,2 100,2 114,40 16,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Scrivi file</text></g></svg></td><td>Scrive un valore come nuova riga del file.</td><td><code>Scrivi file totale</code></td></tr>
-<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="14,2 114,2 114,40 2,40 2,14"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Chiudi file</text></g></svg></td><td>Chiude il file aperto (i dati scritti vengono salvati).</td><td><code>Chiudi file</code></td></tr></tbody></table>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="14,2 114,2 114,40 2,40 2,14"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Chiudi file</text></g></svg></td><td>Chiude il file aperto (i dati scritti vengono salvati).</td><td><code>Chiudi file</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="14,2 114,2 114,40 2,40 2,14"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Posiziona nel file</text></g></svg></td><td>Sposta la posizione in un file ad accesso casuale (modalità Casuale).</td><td><code>Posiziona nel file: 3</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="16,2 114,2 100,40 2,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Leggi record</text></g></svg></td><td>Legge in una variabile il record alla posizione corrente di un file casuale.</td><td><code>Leggi record alunno</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#efe9ff" stroke="#5e5ce6" stroke-width="1.6"><polygon points="2,2 100,2 114,40 16,40"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Scrivi record</text></g></svg></td><td>Scrive un valore come record di un file casuale.</td><td><code>Scrivi record alunno</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#ffefd9" stroke="#ff9500" stroke-width="1.6"><polygon points="58,2 114,21 58,40 2,21"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Caso</text></g></svg></td><td>Sceglie tra più rami in base al valore di un'espressione: ogni ramo ha uno o più valori (anche intervalli <code>1 to 5</code>) e c'è un ramo Altrimenti.</td><td><code>Caso voto: 1 to 5 / 6, 7 / Altrimenti</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#fff6d5" stroke="#d6a400" stroke-width="1.6"><rect x="2" y="2" width="112" height="38" rx="8"/><path fill="none" d="M11,2 L11,40 M2,11 L114,11"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Costante</text></g></svg></td><td>Definisce un valore che non può più cambiare.</td><td><code>Costante Limite = 10</code></td></tr>
+<tr><td class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="116" height="42" viewBox="0 0 116 42" aria-hidden="true"><g fill="#f1e6fb" stroke="#af52de" stroke-width="1.6"><rect x="2" y="2" width="112" height="38" rx="19"/><text x="58" y="26" fill="#1d1d1f" stroke="none" text-anchor="middle" font-size="14" font-family='"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'>Ritorna</text></g></svg></td><td>Esce subito dalla funzione (o termina Main) restituendo il valore indicato; può stare anche dentro Se, Caso e cicli. Nelle procedure si usa senza valore.</td><td><code>Ritorna k</code></td></tr></tbody></table>
 <h3>Lavorare con i blocchi</h3>
 <ul class="checks">
   <li><b>Modificare</b>: doppio clic sul blocco (oppure selezionalo e premi <kbd>Invio</kbd>).</li>
@@ -243,12 +250,14 @@ della barra; il bordo tra diagramma e pannelli si trascina per cambiarne la larg
 <tr><td><span class="pill b-Integer">Integer</span></td><td>numeri interi: <code>42</code>, <code>-7</code></td></tr>
 <tr><td><span class="pill b-Real">Real</span></td><td>numeri con la virgola: <code>3.14</code></td></tr>
 <tr><td><span class="pill b-String">String</span></td><td>testo: <code>"ciao"</code></td></tr>
+<tr><td><span class="pill b-Char">Char</span></td><td>un solo carattere tra apici singoli: <code>'A'</code></td></tr>
 <tr><td><span class="pill b-Boolean">Boolean</span></td><td><code>true</code> o <code>false</code></td></tr>
 </tbody></table>
 <h3>Operatori</h3>
 <table class="data compact"><thead><tr><th>Operatore</th><th>Significato</th></tr></thead><tbody>
 <tr><td><code>+ - * /</code></td><td>aritmetica (<code>/</code> dà sempre un Real: <code>7 / 2 = 3.5</code>)</td></tr>
 <tr><td><code>%</code> o <code>mod</code></td><td>resto della divisione</td></tr>
+<tr><td><code>div</code></td><td>divisione intera: <code>7 div 2 = 3</code></td></tr>
 <tr><td><code>^</code></td><td>potenza: <code>2 ^ 10</code></td></tr>
 <tr><td><code>&amp;</code></td><td>unisce testi e valori</td></tr>
 <tr><td><code>== != &lt; &lt;= &gt; &gt;=</code></td><td>confronti (anche <code>=</code> e <code>&lt;&gt;</code>)</td></tr>
@@ -257,12 +266,19 @@ della barra; il bordo tra diagramma e pannelli si trascina per cambiarne la larg
 </div>
 <div>
 <h3>Funzioni predefinite</h3>
-<table class="data compact"><thead><tr><th>Funzione</th><th>Risultato</th></tr></thead><tbody><tr><td><code>Abs(x)</code></td><td>valore assoluto</td></tr><tr><td><code>Sqrt(x)</code></td><td>radice quadrata</td></tr><tr><td><code>Int(x)</code></td><td>parte intera (tronca i decimali)</td></tr><tr><td><code>Sgn(x)</code></td><td>segno: -1, 0 o 1</td></tr><tr><td><code>Random(n)</code></td><td>numero intero casuale da 0 a n-1</td></tr><tr><td><code>Log(x), Log10(x)</code></td><td>logaritmo naturale e in base 10</td></tr><tr><td><code>Sin, Cos, Tan(x)</code></td><td>funzioni trigonometriche (radianti)</td></tr><tr><td><code>ArcSin, ArcCos, ArcTan(x)</code></td><td>funzioni inverse</td></tr><tr><td><code>Len(s)</code></td><td>lunghezza di una stringa</td></tr><tr><td><code>Char(s, i)</code></td><td>carattere in posizione i (da 0)</td></tr><tr><td><code>ToCode(s)</code></td><td>codice del primo carattere</td></tr><tr><td><code>ToChar(n)</code></td><td>carattere con codice n</td></tr><tr><td><code>ToInteger(x)</code></td><td>converte in Integer (anche da testo)</td></tr><tr><td><code>ToReal(x)</code></td><td>converte in Real</td></tr><tr><td><code>ToString(x)</code></td><td>converte in testo</td></tr><tr><td><code>ToFixed(x, d)</code></td><td>testo con d cifre decimali</td></tr><tr><td><code>Size(a)</code></td><td>numero di elementi di un array</td></tr><tr><td><code>EOF()</code></td><td>vero se il file aperto in lettura è finito</td></tr><tr><td><code>Pi</code></td><td>la costante π</td></tr></tbody></table>
+<table class="data compact"><thead><tr><th>Funzione</th><th>Risultato</th></tr></thead><tbody><tr><td><code>Abs(x)</code></td><td>valore assoluto</td></tr><tr><td><code>Sqrt(x)</code></td><td>radice quadrata</td></tr><tr><td><code>Int(x)</code></td><td>parte intera (tronca i decimali)</td></tr><tr><td><code>Sgn(x)</code></td><td>segno: -1, 0 o 1</td></tr><tr><td><code>Random(n)</code></td><td>numero intero casuale da 0 a n-1</td></tr><tr><td><code>Log(x), Log10(x)</code></td><td>logaritmo naturale e in base 10</td></tr><tr><td><code>Sin, Cos, Tan(x)</code></td><td>funzioni trigonometriche (radianti)</td></tr><tr><td><code>ArcSin, ArcCos, ArcTan(x)</code></td><td>funzioni inverse</td></tr><tr><td><code>Len(s)</code></td><td>lunghezza di una stringa</td></tr><tr><td><code>Char(s, i)</code></td><td>carattere in posizione i (da 0)</td></tr><tr><td><code>ToCode(s)</code></td><td>codice del primo carattere</td></tr><tr><td><code>ToChar(n)</code></td><td>carattere con codice n</td></tr><tr><td><code>ToInteger(x)</code></td><td>converte in Integer (anche da testo)</td></tr><tr><td><code>ToReal(x)</code></td><td>converte in Real</td></tr><tr><td><code>ToString(x)</code></td><td>converte in testo</td></tr><tr><td><code>ToFixed(x, d)</code></td><td>testo con d cifre decimali</td></tr><tr><td><code>Size(a)</code></td><td>numero di elementi di un array</td></tr><tr><td><code>LCase(s), UCase(s)</code></td><td>testo in minuscolo / maiuscolo</td></tr><tr><td><code>Left(s, n), Right(s, n)</code></td><td>primi / ultimi n caratteri</td></tr><tr><td><code>Mid(s, i, n)</code></td><td>n caratteri a partire dalla posizione i (da 1)</td></tr><tr><td><code>Rand(n)</code></td><td>numero Real casuale da 0 (incluso) a n (escluso)</td></tr><tr><td><code>EOF()</code></td><td>vero se il file aperto in lettura è finito</td></tr><tr><td><code>Pi</code></td><td>la costante π</td></tr></tbody></table>
 </div>
 </div>
 <div class="callout tip"><strong>Suggerimento</strong><div>Non serve ricordare i nomi: nelle finestre dei blocchi, accanto a ogni campo con un'espressione, il pulsante <b><i>ƒ(x)</i></b> apre l'elenco delle funzioni predefinite e delle tue funzioni, con una ricerca. Un clic inserisce la funzione nel punto in cui stai scrivendo, con il cursore già tra le parentesi.</div></div>
 <figure class="narrow"><img src="img/function-picker.png" alt="Il pulsante ƒ(x) nella finestra di un blocco Assegna."><figcaption>Il pulsante <i>ƒ(x)</i> nella finestra di un blocco Assegna.</figcaption></figure>
-<div class="callout note"><strong>Da sapere</strong><div>Gli array partono da 0: un <code>Integer Array v[5]</code> ha gli elementi <code>v[0]</code> … <code>v[4]</code>. Maiuscole e minuscole nei nomi non contano (<code>Somma</code> e <code>somma</code> sono la stessa variabile).</div></div>
+<div class="callout note"><strong>Da sapere</strong><div>Di solito gli array partono da 0: un <code>Integer Array v[5]</code> ha gli elementi <code>v[0]</code> … <code>v[4]</code>. Nel blocco Dichiara puoi però scegliere il <b>limite inferiore</b> (per esempio <code>1</code> … <code>30</code>) e aggiungere una <b>seconda dimensione</b>: <code>m[r, c]</code>. Assegnando un array a un altro (<code>b = a</code>) se ne fa una copia. Maiuscole e minuscole nei nomi non contano (<code>Somma</code> e <code>somma</code> sono la stessa variabile).</div></div>
+<h3>Tipi definiti dall'utente</h3>
+<p>Con <b>Programma › Tipi di dato…</b> crei i tuoi tipi, che poi compaiono nel blocco Dichiara, nei parametri delle funzioni e negli array:</p>
+<ul class="checks">
+  <li><b>Enumerato</b>: un elenco di nomi, per esempio <code>Primavera, Estate, Autunno, Inverno</code>. I valori si confrontano e si usano nel blocco Caso.</li>
+  <li><b>Record</b>: un insieme di campi con tipi diversi, per esempio <code>Nome</code> (String), <code>Anno</code> (Integer), <code>Classe</code> (Char). Si usa con il punto: <code>alunno.Nome</code>, <code>classe[i].Anno</code>.</li>
+</ul>
+<p>I tipi vengono salvati nel file <code>.fprg</code> e tradotti in tutti i linguaggi (struct e enum in C e C++, classi in Java e Python, <code>TYPE … ENDTYPE</code> in pseudocodice). Se rinomini un tipo, correggi a mano i blocchi Dichiara che lo usano.</p>
 </section>
 
 <section>
@@ -298,7 +314,7 @@ inizializzata. Con <b>Mostra stack</b> vedi anche le variabili delle funzioni ch
 <section>
 <h2 id="funzioni"><span class="num">8</span>Funzioni</h2>
 <p>Un programma può avere, oltre a <b>Main</b>, altre funzioni. Usa il pulsante <b>+</b> della barra (o <b>Programma › Aggiungi funzione</b>)
-e scegli nome, tipo restituito, variabile restituita e parametri. Il menu a tendina nella barra mostra la funzione da modificare.</p>
+e scegli nome, tipo restituito e parametri. Il valore si restituisce con il blocco <b>Ritorna</b> (anche dentro un Se o un ciclo; dopo di esso la funzione finisce subito). La <i>variabile restituita</i> è facoltativa: se la indichi e la funzione termina senza Ritorna, viene restituito il suo valore. Il menu a tendina nella barra mostra la funzione da modificare.</p>
 <div class="two">
 <figure class=""><img src="img/function-edit.png" alt="Definizione di una funzione con un parametro array."><figcaption>Definizione di una funzione con un parametro array.</figcaption></figure>
 <figure class=""><img src="img/function-chart.png" alt="Il diagramma della funzione Somma: il blocco finale restituisce s."><figcaption>Il diagramma della funzione Somma: il blocco finale restituisce <code>s</code>.</figcaption></figure>
@@ -306,7 +322,8 @@ e scegli nome, tipo restituito, variabile restituita e parametri. Il menu a tend
 <ul class="checks">
   <li>Una funzione che restituisce un valore si usa nelle espressioni: <code>"Somma = " &amp; Somma(v)</code>.</li>
   <li>Una funzione senza valore (tipo <b>Nessuno</b>) si esegue con il blocco <b>Chiama</b>.</li>
-  <li>I parametri normali ricevono una copia del valore; gli <b>array</b> sono passati per riferimento (la funzione può modificarli).</li>
+  <li>I parametri normali ricevono una copia del valore (<b>ByVal</b>); gli <b>array</b> sono passati per riferimento (la funzione può modificarli).</li>
+  <li>Spuntando <b>ByRef</b> accanto a un parametro, la funzione modifica direttamente la variabile del chiamante (utile per uno scambio). In C e C++ il codice generato usa puntatori e riferimenti; in Java e Python il codice generato passa per valore e lo segnala con un commento.</li>
   <li>Doppio clic sul blocco iniziale di una funzione per modificarne la definizione.</li>
 </ul>
 <figure class="narrow"><img src="img/functions-manager.png" alt="Gestione funzioni (pulsante Funzioni nella barra): apri, modifica, elimina o importa funzioni da un altro file .fprg."><figcaption><b>Gestione funzioni</b> (pulsante <b>Funzioni</b> nella barra): apri, modifica, elimina o importa funzioni da un altro file .fprg.</figcaption></figure>
@@ -314,7 +331,8 @@ e scegli nome, tipo restituito, variabile restituita e parametri. Il menu a tend
 
 <section>
 <h2 id="codice"><span class="num">9</span>Codice sorgente</h2>
-<p>Il pulsante <b>Codice</b> (<kbd>F4</kbd>) apre una finestra mobile con il programma tradotto in <b>C, C++, Java o Python</b>.
+<p>Il pulsante <b>Codice</b> (<kbd>F4</kbd>) apre una finestra mobile con il programma tradotto in <b>C, C++, Java, Python o Pseudocode (Cambridge)</b>.
+Il pseudocodice segue la guida ufficiale Cambridge IGCSE/A Level (<code>IF … ENDIF</code>, <code>FOR … NEXT</code>, <code>CASE OF</code>, <code>DECLARE</code>, <code>OPENFILE</code>, …) e può essere salvato come file di testo.
 La traduzione si aggiorna mentre modifichi il diagramma e, durante l'esecuzione, evidenzia la riga del blocco corrente.
 Trascina la finestra dal titolo e ridimensionala dall'angolo in basso a destra.</p>
 <div class="two">
@@ -325,7 +343,45 @@ Trascina la finestra dal titolo e ridimensionala dall'angolo in basso a destra.<
 </section>
 
 <section>
-<h2 id="traccia"><span class="num">10</span>Tabella di traccia</h2>
+<h2 id="pseudocodice"><span class="num">10</span>Scrivere in pseudocodice</h2>
+<p>Il diagramma non è l'unico punto di partenza: puoi anche <b>scrivere prima lo pseudocodice</b> e lasciare che OpenflowDiagram costruisca i blocchi.</p>
+<ul class="checks">
+  <li><b>File › Nuovo da pseudocodice…</b> apre l'editor vuoto, <b>File › Importa pseudocodice…</b> carica un file di testo (<code>.txt</code>, <code>.pseudo</code>), <b>Programma › Modifica come pseudocodice…</b> mostra il programma corrente come pseudocodice e lo riscrive quando applichi le modifiche (si annulla con <kbd>Ctrl</kbd>+<kbd>Z</kbd>).</li>
+  <li>A sinistra scrivi, a destra vedi <b>l'anteprima del diagramma</b> che si aggiorna mentre digiti (un menu permette di scegliere la funzione). Gli errori indicano la riga, e un clic sul numero la seleziona; mentre c'è un errore resta visibile l'ultima anteprima valida, attenuata. <kbd>Tab</kbd> inserisce tre spazi.</li>
+  <li><b>Esempio</b> inserisce un programma di prova. <b>Crea il diagramma</b> sostituisce il programma con quello descritto.</li>
+</ul>
+<figure class=""><img src="img/pseudo-editor.png" alt="L'editor di pseudocodice con l'anteprima del diagramma."><figcaption>L'editor di pseudocodice con l'anteprima del diagramma.</figcaption></figure>
+<h3>Due esempi</h3>
+<p>Un programma con un array, un ciclo e una condizione (il test sul voto è fatto sulla media):</p>
+<pre class="pseudo">DECLARE voti : ARRAY[1:3] OF INTEGER
+DECLARE i, somma : INTEGER
+somma &lt;- 0
+FOR i &lt;- 1 TO 3
+   INPUT voti[i]
+   somma &lt;- somma + voti[i]
+NEXT i
+IF somma / 3 &gt;= 6 THEN
+   OUTPUT "Promosso"
+ELSE
+   OUTPUT "Non promosso"
+ENDIF</pre>
+<p>Una funzione con <code>RETURN</code> dentro un ciclo e dentro un <code>IF</code>: restituisce la posizione di <code>x</code> oppure −1.</p>
+<pre class="pseudo">FUNCTION Trova(a : ARRAY[0:4] OF INTEGER, x : INTEGER) RETURNS INTEGER
+   DECLARE k : INTEGER
+   FOR k &lt;- 0 TO 4
+      IF a[k] = x THEN
+         RETURN k
+      ENDIF
+   NEXT k
+   RETURN -1
+ENDFUNCTION</pre>
+<h3>Cosa si può scrivere</h3>
+<p>La sintassi è quella della guida Cambridge IGCSE/A Level, le parole chiave si scrivono in maiuscolo o minuscolo: <code>DECLARE</code> (anche array <code>ARRAY[1:10] OF INTEGER</code>, a una o due dimensioni), <code>CONSTANT</code>, assegnamento con <code>←</code> (o <code>&lt;-</code>), <code>INPUT</code>, <code>OUTPUT</code> (anche con più valori separati da virgola), <code>IF … THEN … ELSE … ENDIF</code>, <code>WHILE … DO … ENDWHILE</code>, <code>REPEAT … UNTIL</code>, <code>FOR … TO … STEP … NEXT</code>, <code>CASE OF</code> (con intervalli <code>1 TO 5</code> e istruzione sulla stessa riga), <code>PROCEDURE</code>/<code>FUNCTION</code> con <code>BYVAL</code>/<code>BYREF</code> e <code>CALL</code>, <code>TYPE</code> (enumerati e record), i comandi sui file (<code>OPENFILE</code>, <code>READFILE</code>, <code>WRITEFILE</code>, <code>CLOSEFILE</code>, <code>SEEK</code>, <code>GETRECORD</code>, <code>PUTRECORD</code>) e le funzioni <code>LENGTH</code>, <code>MID</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>UCASE</code>, <code>LCASE</code>, <code>INT</code>, <code>RAND</code>, <code>ROUND</code>, <code>CHR</code>, <code>ASC</code>. I commenti <code>//</code> diventano blocchi Commento.</p>
+<div class="callout note"><strong>Da sapere</strong><div>Non sono supportati la programmazione a oggetti, i tipi <code>DATE</code>, gli insiemi e i puntatori. <code>RETURN</code> può comparire in qualsiasi punto: diventa un blocco Ritorna. Le variabili usate senza <code>DECLARE</code> vengono dichiarate automaticamente (con un avviso e un tipo dedotto: per <code>INPUT</code> un numero se il programma ci fa dei calcoli, altrimenti un testo); l'opzione si può togliere.</div></div>
+</section>
+
+<section>
+<h2 id="traccia"><span class="num">11</span>Tabella di traccia</h2>
 <p>La <b>tabella di traccia</b> è il modo classico per capire cosa fa un algoritmo: una riga per ogni blocco eseguito, con i valori
 delle variabili e l'esito delle condizioni. Si apre con il pulsante <b>Traccia</b> (<kbd>F7</kbd>) e compare in una scheda accanto al diagramma.</p>
 <h3>1. Scegli cosa tracciare</h3>
@@ -343,7 +399,7 @@ le condizioni mostrano <span class="pill yes">Vero</span> o <span class="pill no
 </section>
 
 <section>
-<h2 id="file"><span class="num">11</span>File, salvataggio ed esportazione</h2>
+<h2 id="file"><span class="num">12</span>File, salvataggio ed esportazione</h2>
 <h3>Leggere e scrivere file</h3>
 <p>I blocchi <b>Apri file</b>, <b>Leggi file</b>, <b>Scrivi file</b> e <b>Chiudi file</b> lavorano su file di testo, una riga per valore.
 Il nome del file è relativo alla cartella del programma salvato (o a Documenti, se il programma non è ancora salvato).
@@ -358,6 +414,8 @@ nominati nei blocchi <b>Apri file</b>). Si aggiorna mentre il programma gira, an
   <li>a programma fermo mostra il file com'è sul disco. Con <b>Apri…</b> puoi vedere anche qualsiasi altro file di testo, per esempio per controllare i dati da leggere.</li>
 </ul>
 <figure class=""><img src="img/file-viewer.png" alt="Passo passo nell'esempio "File": le prime due righe sono già state lette (ora x vale 4) e nel pannello File è evidenziata la terza, la prossima che Leggi file leggerà."><figcaption>Passo passo nell'esempio "File": le prime due righe sono già state lette (ora <code>x</code> vale 4) e nel pannello File è evidenziata la terza, la prossima che <b>Leggi file</b> leggerà.</figcaption></figure>
+<h3>File ad accesso casuale</h3>
+<p>Con la modalità <b>Casuale</b> del blocco Apri file il file è una sequenza di <b>record</b>, uno per riga, numerati da 1. <b>Posiziona nel file</b> sceglie il record, <b>Leggi record</b> lo legge in una variabile (anche di un tipo record) e <b>Scrivi record</b> lo scrive. L'esempio <b>FileCasuale</b> mostra il procedimento. Nel codice C, C++, Java e Python questi blocchi non sono tradotti (compare un commento); lo pseudocodice li traduce in <code>SEEK</code>, <code>GETRECORD</code> e <code>PUTRECORD</code>.</p>
 <h3>Salvare, aprire, esportare</h3>
 <ul class="checks">
   <li><b>File › Salva / Apri</b>: programmi in formato <code>.fprg</code>; puoi anche trascinare un file sulla finestra.</li>
@@ -369,7 +427,26 @@ nominati nei blocchi <b>Apri file</b>). Si aggiorna mentre il programma gira, an
 </section>
 
 <section>
-<h2 id="personalizza"><span class="num">12</span>Personalizzare OpenflowDiagram</h2>
+<h2 id="strumenti"><span class="num">13</span>Circuiti logici e SQL</h2>
+<p>Il menu <b>Strumenti</b> contiene due laboratori indipendenti dai programmi a blocchi, pensati per il programma di Computer Science: i circuiti logici e le query SQL.</p>
+<h3>Circuiti logici</h3>
+<p><b>Strumenti › Circuiti logici…</b> ha tre schede.</p>
+<ul class="checks">
+  <li><b>Espressione</b>: scrivi una o più espressioni, una per riga (<code>Q = A AND NOT B OR C</code>). Gli operatori sono <code>AND OR NOT NAND NOR XOR XNOR</code>, oppure <code>&amp; | ! ^ +</code>; <code>A'</code> significa NOT A. Appaiono subito la <b>tabella di verità</b> e, per ogni uscita, l'espressione <b>semplificata</b> (somma di prodotti e prodotto di somme), i mintermini, gli implicanti primi e la <b>mappa di Karnaugh</b> con 2–4 variabili. Il controllo finale conferma che la forma semplificata è equivalente all'originale.</li>
+  <li><b>Circuito</b>: costruisci il circuito con ingressi, porte e uscite. <b>Crea il circuito</b> lo disegna a partire dall'espressione (anche semplificata). A mano, aggiungi gli elementi dalla barra, trascinali, e collega il cerchio a destra di un elemento al cerchio a sinistra di un altro. Un clic su un ingresso ne cambia il valore: i fili diventano verdi quando portano 1, le uscite si accendono e la tabella evidenzia la riga corrispondente. Vale anche il contrario: <b>clicca una riga della tabella di verità</b> e gli ingressi del circuito assumono quei valori, così vedi come cambia ogni filo. Sotto il disegno trovi l'espressione calcolata dal circuito; <b>Semplifica</b> la manda alla scheda Espressione.</li>
+  <li><b>Porte</b>: il riferimento delle sette porte (NOT, AND, OR, NAND, NOR, XOR, XNOR) con simbolo, espressione, notazione dell'algebra booleana, tabella di verità e un'immagine per ricordarne il comportamento. <b>Provala</b> porta la porta nella scheda Espressione.</li>
+</ul>
+<figure class=""><img src="img/logic-circuit.png" alt="Un sommatore completo: con A = 1, B = 0 e Cin = 0 la somma S vale 1 e il riporto Cout vale 0."><figcaption>Un sommatore completo: con A = 1, B = 0 e Cin = 0 la somma S vale 1 e il riporto Cout vale 0.</figcaption></figure>
+<figure class=""><img src="img/logic-simplify.png" alt="Semplificazione di un'espressione: forme minime, implicanti primi e mappa di Karnaugh."><figcaption>Semplificazione di un'espressione: forme minime, implicanti primi e mappa di Karnaugh.</figcaption></figure>
+<h3>Visualizzatore SQL</h3>
+<p><b>Strumenti › Visualizzatore SQL…</b> esegue query su database di esempio (<i>Hospital</i>, con la tabella Patients usata nel programma Cambridge, <i>School</i> e <i>Shop</i>), su tabelle create con <code>CREATE TABLE</code> e <code>INSERT INTO</code> oppure su dati importati: apri <b>Importa tabella da CSV</b> nella colonna a sinistra, scegli il nome della tabella e incolla i dati (la prima riga contiene i nomi delle colonne; separatore virgola, punto e virgola o tabulazione; i tipi vengono riconosciuti). Sono supportati <code>SELECT</code> (anche <code>DISTINCT</code>), <code>FROM</code> con <code>JOIN</code>/<code>LEFT JOIN</code>, <code>WHERE</code> (con <code>AND OR NOT LIKE IN BETWEEN IS NULL</code>), <code>GROUP BY</code>, <code>HAVING</code>, <code>ORDER BY</code> (con <code>ASC</code>/<code>DESC</code> oppure <code>ASCENDING</code>/<code>DESCENDING</code>), <code>LIMIT</code> e le funzioni <code>COUNT SUM AVG MIN MAX UPPER LOWER LENGTH ROUND</code>. <b>Ctrl+Invio</b> esegue la query; il menu <b>Esempi di query</b> ne propone alcune.</p>
+<p>La scheda <b>Risultato</b> mostra la tabella finale. La scheda <b>Passaggi</b> mostra come il database esegue la query, clausola per clausola (FROM, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT): ogni passaggio ha la sua tabella, e le righe scartate restano visibili, barrate in rosso.</p>
+<figure class="narrow"><img src="img/logic-gates.png" alt="La scheda Porte: simbolo, espressione e tabella di verità di ogni porta."><figcaption>La scheda Porte: simbolo, espressione e tabella di verità di ogni porta.</figcaption></figure>
+<figure class=""><img src="img/sql-steps.png" alt="I passaggi di una query con JOIN e GROUP BY."><figcaption>I passaggi di una query con JOIN e GROUP BY.</figcaption></figure>
+</section>
+
+<section>
+<h2 id="personalizza"><span class="num">14</span>Personalizzare OpenflowDiagram</h2>
 <p>Da <b>Strumenti › Impostazioni</b> scegli lingua (italiano o inglese), schema colori, stile del diagramma, linguaggio
 predefinito per il codice e profondità massima delle chiamate.</p>
 <div class="two">
@@ -382,12 +459,12 @@ Si cambiano al volo anche da <b>Visualizza</b>.</p>
 </section>
 
 <section>
-<h2 id="tasti"><span class="num">13</span>Scorciatoie da tastiera</h2>
+<h2 id="tasti"><span class="num">15</span>Scorciatoie da tastiera</h2>
 <table class="data compact"><thead><tr><th>Tasti</th><th>Azione</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Nuovo programma</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Apri</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Salva</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Salva con nome</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Stampa</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Annulla</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Ripeti</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd></td><td>Taglia, copia, incolla blocchi</td></tr><tr><td><kbd>Canc</kbd></td><td>Elimina i blocchi selezionati</td></tr><tr><td><kbd>Invio</kbd></td><td>Modifica il blocco selezionato</td></tr><tr><td><kbd>Esc</kbd></td><td>Deseleziona / chiude una finestra</td></tr><tr><td><kbd>F5</kbd></td><td>Esegui (o continua)</td></tr><tr><td><kbd>F10</kbd></td><td>Passo</td></tr><tr><td><kbd>F6</kbd></td><td>Pausa</td></tr><tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Ferma</td></tr><tr><td><kbd>F4</kbd></td><td>Mostra/nascondi il codice sorgente</td></tr><tr><td><kbd>F7</kbd></td><td>Tabella di traccia</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd></td><td>Ingrandisci / riduci il diagramma</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Zoom 100%</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>rotellina</kbd></td><td>Zoom con il mouse</td></tr><tr><td><kbd>F1</kbd></td><td>Questa guida (Aiuto › Guida introduttiva)</td></tr></tbody></table>
 </section>
 
 <section>
-<h2 id="esempi"><span class="num">14</span>Esempi ed esercizi</h2>
+<h2 id="esempi"><span class="num">16</span>Esempi ed esercizi</h2>
 <p>In <b>File › Esempi</b> trovi:</p>
 <table class="data compact"><thead><tr><th>Esempio</th><th>Cosa mostra</th></tr></thead><tbody>
 <tr><td><b>Fattoriale</b></td><td>ciclo Per e funzione ricorsiva</td></tr>
@@ -396,6 +473,14 @@ Si cambiano al volo anche da <b>Visualizza</b>.</p>
 <tr><td><b>Input</b></td><td>lettura di testi, numeri e valori Boolean</td></tr>
 <tr><td><b>Stringhe</b></td><td>Len, Char, ToCode, ToChar, confronti tra testi</td></tr>
 <tr><td><b>File</b></td><td>scrittura e lettura di un file di testo</td></tr>
+<tr><td><b>Cambridge</b></td><td><code>div</code> e <code>mod</code>, funzioni su stringhe, aggiunta a un file</td></tr>
+<tr><td><b>Casi</b></td><td>blocchi Caso e Costante</td></tr>
+<tr><td><b>Array2D</b></td><td>array a due dimensioni, limiti inferiori e copia di array</td></tr>
+<tr><td><b>Caratteri</b></td><td>tipo Char</td></tr>
+<tr><td><b>PerRiferimento</b></td><td>parametri ByRef e ByVal (scambio di due valori)</td></tr>
+<tr><td><b>Tipi</b></td><td>tipi enumerati e record, array di record, Caso su un enumerato</td></tr>
+<tr><td><b>Ricerca</b></td><td>blocco Ritorna dentro cicli, Se e Caso; uscita anticipata da una procedura</td></tr>
+<tr><td><b>FileCasuale</b></td><td>file ad accesso casuale con Posiziona, Leggi record e Scrivi record</td></tr>
 </tbody></table>
 <h3>Esercizi per iniziare</h3>
 <ol class="exercises">
@@ -408,7 +493,7 @@ Si cambiano al volo anche da <b>Visualizza</b>.</p>
 </section>
 
 <section>
-<h2 id="faq"><span class="num">15</span>Domande frequenti</h2>
+<h2 id="faq"><span class="num">17</span>Domande frequenti</h2>
 <dl class="faq">
   <dt>Il programma non parte e un blocco è tratteggiato.</dt><dd>Il blocco è incompleto: fai doppio clic e compila i campi.</dd>
   <dt>«La variabile … non è stata inizializzata».</dt><dd>La variabile è dichiarata ma non ha ancora un valore: assegnale un valore o leggila con Input prima di usarla.</dd>

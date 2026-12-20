@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Tipi"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.671Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.671Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.671Z"/>
+    </attributes>
+    <types>
+        <type name="Stagione" kind="enum" values="Primavera,Estate,Autunno,Inverno"/>
+        <type name="Alunno" kind="record">
+            <field name="Nome" type="String"/>
+            <field name="Anno" type="Integer"/>
+            <field name="Classe" type="Char"/>
+        </type>
+    </types>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="p1, p2" type="Alunno" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="form" type="Alunno" array="True" lower="1" upper="3" lower2="" upper2=""/>
+            <declare name="stagione" type="Stagione" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="p1.Nome" expression="&quot;Ada&quot;"/>
+            <assign variable="p1.Anno" expression="6"/>
+            <assign variable="p1.Classe" expression="'A'"/>
+            <assign variable="p2" expression="p1"/>
+            <assign variable="p2.Nome" expression="&quot;Bob&quot;"/>
+            <output expression="p1.Nome &amp; p2.Nome &amp; p2.Anno" newline="True"/>
+            <for variable="i" start="1" end="3" direction="inc" step="1">
+                <assign variable="form[i].Anno" expression="i * 2"/>
+            </for>
+            <assign variable="form[2].Anno" expression="form[2].Anno + 1"/>
+            <output expression="form[1].Anno &amp; form[2].Anno &amp; form[3].Anno" newline="True"/>
+            <assign variable="stagione" expression="Estate"/>
+            <output expression="stagione" newline="True"/>
+            <if expression="stagione &gt; Primavera">
+                <then>
+                    <output expression="&quot;dopo&quot;" newline="True"/>
+                </then>
+                <else/>
+            </if>
+            <case expression="stagione">
+                <branch values="Primavera">
+                    <output expression="&quot;primavera&quot;" newline="True"/>
+                </branch>
+                <branch values="Estate">
+                    <output expression="&quot;estate&quot;" newline="True"/>
+                </branch>
+                <otherwise/>
+            </case>
+            <output expression="p1.Classe" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>

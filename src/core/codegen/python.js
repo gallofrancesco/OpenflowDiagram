@@ -9,8 +9,8 @@ const RESERVED = [
   'math', 'random', 'main', 'fg', 'file', 'next', 'iter', 'map', 'filter', 'dict', 'set',
 ];
 
-const DEFAULT_VALUE = { Integer: '0', Real: '0.0', String: '""', Boolean: 'False' };
-const PY_PREC = { '||': 1, '&&': 2, '!': 3, '==': 4, '!=': 4, '<': 4, '<=': 4, '>': 4, '>=': 4, '&': 6, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7, '^': 9 };
+const DEFAULT_VALUE = { Integer: '0', Real: '0.0', String: '""', Boolean: 'False', Char: "''" };
+const PY_PREC = { '||': 1, '&&': 2, '!': 3, '==': 4, '!=': 4, '<': 4, '<=': 4, '>': 4, '>=': 4, '&': 6, '+': 6, '-': 6, '*': 7, '/': 7, '%': 7, div: 7, '^': 9 };
 
 export class PythonGenerator extends Generator {
   static key = 'python';
@@ -35,6 +35,7 @@ export class PythonGenerator extends Generator {
     const [main, ...others] = this.program.functions;
     for (const f of others) {
       this.enterFunction(f);
+      if (f.params.some(p => p.byref && !p.array)) this.emit('# BYREF parameters are passed by value in Python', null, 0);
       const params = f.params.map(p => this.varName(p.name)).join(', ');
       this.emit(`def ${this.funcName(f.name)}(${params}):`, startKey(f), 0);
       const start = this.lines.length;
@@ -48,11 +49,51 @@ export class PythonGenerator extends Generator {
     this.block(main.body, 0);
   }
 
+  // Python source for the program's user-defined types.
+  typeLines() {
+    const out = [];
+    for (const d of this.program.types || []) {
+      if (d.kind === 'enum') {
+        this.needs.add('enum');
+        out.push(`class ${d.name}(enum.IntEnum):`, ...d.values.map((v, i) => `    ${v} = ${i}`), '');
+      } else {
+        out.push(`class ${d.name}:`, '    def __init__(self):', ...d.fields.map(f => `        self.${f.name} = ${this.defaultOf(f.type)}`), '');
+      }
+    }
+    return out;
+  }
+
+  defaultOf(type) {
+    if (this.isRecord(type)) return `${type}()`;
+    if (this.isEnum(type)) return `${type}.${this.typeDefs.get(type.toLowerCase()).values[0]}`;
+    return DEFAULT_VALUE[type];
+  }
+
+  enumRef(m) {
+    return `${m.type}.${m.name}`;
+  }
+
+  // Text of a value inside a string: enum members show their name.
+  textOf(node) {
+    const r = this.expr(node);
+    const type = this.type(node);
+    if (this.isEnum(type)) return `${r}.name`;
+    return type === 'String' ? r : `str(${r})`;
+  }
+
+  enumName(node, rendered) {
+    return this.isEnum(this.type(node)) ? `${rendered}.name` : rendered;
+  }
+
   prelude() {
     const out = [];
+    const typeLines = this.typeLines();
     if (this.needs.has('math')) out.push('import math');
+    if (this.needs.has('enum')) out.push('import enum');
+    if (this.needs.has('copy')) out.push('import copy');
     if (this.needs.has('random')) out.push('import random');
     if (out.length) out.push('');
+    out.push(...typeLines);
     if (this.needs.has('file')) {
       out.push(
         'class FgFile:',
@@ -63,7 +104,7 @@ export class PythonGenerator extends Generator {
         '                self.lines = f.read().splitlines()',
         '            self.pos = 0',
         '        else:',
-        '            self.handle = open(name, "w")',
+        '            self.handle = open(name, mode)',
         '',
         '    def read(self):',
         '        line = self.lines[self.pos]',
@@ -77,7 +118,7 @@ export class PythonGenerator extends Generator {
         '        self.handle.write(str(value) + "\\n")',
         '',
         '    def close(self):',
-        '        if self.mode == "w":',
+        '        if self.mode != "r":',
         '            self.handle.close()',
         '',
         'fg = FgFile()',
@@ -96,7 +137,8 @@ export class PythonGenerator extends Generator {
       case 'Integer': return `int(${source})`;
       case 'Real': return `float(${source})`;
       case 'Boolean': return `${source}.strip().lower() == "true"`;
-      default: return source;
+      case 'Char': return `${source}[0]`;
+      default: return this.isEnum(type) ? `${type}[${source}.strip()]` : source;
     }
   }
 
@@ -105,11 +147,26 @@ export class PythonGenerator extends Generator {
     switch (s.kind) {
       case 'declare':
         for (const name of splitNames(s.names)) {
-          const init = DEFAULT_VALUE[s.type];
-          this.emit(s.array ? `${this.varName(name)} = [${init}] * (${this.ex(s.size)})` : `${this.varName(name)} = ${init}`, id, d);
+          const init = this.defaultOf(s.type);
+          let value = init;
+          const fresh = this.isRecord(s.type); // records are objects: every element needs its own
+          if (s.array) {
+            value = fresh ? `[${init} for _ in range(${this.arrayLen(s.upper)})]` : `[${init}] * ${this.arrayLen(s.upper)}`;
+            if (s.lower2.trim()) value = `[[${init}${fresh ? '' : ''}] * ${this.arrayLen(s.upper2)} for _ in range(${this.arrayLen(s.upper)})]`;
+            if (s.lower2.trim() && fresh) value = `[[${init} for _ in range(${this.arrayLen(s.upper2)})] for _ in range(${this.arrayLen(s.upper)})]`;
+          }
+          this.emit(`${this.varName(name)} = ${value}`, id, d);
         }
         break;
-      case 'assign': this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)}`, id, d); break;
+      case 'assign': {
+        const copy = this.arrayCopy(s);
+        const targetType = this.parse(s.variable) ? this.type(this.parse(s.variable)) : null;
+        if (copy && this.isRecord(copy.type)) { this.needs.add('copy'); this.emit(`${copy.dst} = copy.deepcopy(${copy.src})`, id, d); }
+        else if (copy) this.emit(copy.dims === 2 ? `${copy.dst} = [row[:] for row in ${copy.src}]` : `${copy.dst} = ${copy.src}[:]`, id, d);
+        else if (targetType && this.isRecord(targetType)) { this.needs.add('copy'); this.emit(`${this.ex(s.variable)} = copy.deepcopy(${this.ex(s.expression)})`, id, d); }
+        else this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)}`, id, d);
+        break;
+      }
       case 'input': {
         const t = this.parse(s.variable);
         const type = t ? this.type(t) : 'String';
@@ -117,16 +174,15 @@ export class PythonGenerator extends Generator {
         break;
       }
       case 'output':
-        this.emit(s.newline ? `print(${this.ex(s.expression)})` : `print(${this.ex(s.expression)}, end="")`, id, d);
-        break;
-      case 'if':
-        this.emit(`if ${this.ex(s.expression)}:`, id, d);
-        this.body(s.then, d + 1, id);
-        if (s.else.length) {
-          this.emit('else:', id, d);
-          this.body(s.else, d + 1, id);
+        {
+          const e = this.parse(s.expression);
+          const text = e ? this.enumName(e, this.expr(e)) : s.expression;
+          this.emit(s.newline ? `print(${text})` : `print(${text}, end="")`, id, d);
         }
         break;
+      case 'if': this.ifChain(s, d, 'if'); break;
+      case 'case': this.ifChain(this.caseToIf(s), d, 'if'); break;
+      case 'constant': this.emit(`${this.varName(s.name.trim())} = ${this.ex(s.value)}`, id, d); break;
       case 'while':
         this.emit(`while ${this.ex(s.expression)}:`, id, d);
         this.body(s.body, d + 1, id);
@@ -167,8 +223,10 @@ export class PythonGenerator extends Generator {
       }
       case 'call': this.emit(this.ex(s.expression), id, d); break;
       case 'comment': this.comment(s.text, id, d); break;
+      // The main program is module-level code, so a Return there ends the script.
+      case 'return': this.emit(this.currentFunc === this.program.functions[0] ? 'raise SystemExit' : s.expression.trim() ? `return ${this.ex(s.expression)}` : 'return', id, d); break;
       case 'breakpoint': this.comment(this.msg('breakpoint', 'Breakpoint'), id, d); break;
-      case 'open': this.needs.add('file'); this.emit(`fg.open(${this.ex(s.expression)}, "${s.mode === 'write' ? 'w' : 'r'}")`, id, d); break;
+      case 'open': this.needs.add('file'); this.emit(`fg.open(${this.ex(s.expression)}, "${s.mode === 'write' ? 'w' : s.mode === 'append' ? 'a' : 'r'}")`, id, d); break;
       case 'close': this.needs.add('file'); this.emit('fg.close()', id, d); break;
       case 'read': {
         this.needs.add('file');
@@ -177,6 +235,17 @@ export class PythonGenerator extends Generator {
         break;
       }
       case 'write': this.needs.add('file'); this.emit(`fg.write(${this.ex(s.expression)})`, id, d); break;
+    }
+  }
+
+  ifChain(s, d, keyword) {
+    this.emit(`${keyword} ${this.ex(s.expression)}:`, s.id, d);
+    this.body(s.then, d + 1, s.id);
+    if (s.else.length === 1 && s.else[0].elseIf) {
+      this.ifChain(s.else[0], d, 'elif');
+    } else if (s.else.length) {
+      this.emit('else:', s.id, d);
+      this.body(s.else, d + 1, s.id);
     }
   }
 
@@ -190,6 +259,7 @@ export class PythonGenerator extends Generator {
     switch (n.type) {
       case 'String': return quote(n.value);
       case 'Boolean': return n.value ? 'True' : 'False';
+      case 'Char': return quote(n.value, { single: true });
       case 'Real': if (n.constant === 'pi') { this.needs.add('math'); return 'math.pi'; } return n.src ?? String(n.value);
       default: return n.src ?? String(n.value);
     }
@@ -201,20 +271,20 @@ export class PythonGenerator extends Generator {
   }
 
   str(node) {
-    const r = this.expr(node);
-    return this.type(node) === 'String' ? r : `str(${r})`;
+    return this.textOf(node);
   }
 
   binary(n) {
     const prec = this.precOf(n);
     const wrapS = (child, right) => {
-      if (this.type(child) !== 'String') return `str(${this.expr(child)})`;
+      if (this.type(child) !== 'String') return this.textOf(child);
       return this.wrap(child, this.expr(child), prec, right);
     };
     if (n.op === '&' || (n.op === '+' && (this.type(n.l) === 'String' || this.type(n.r) === 'String'))) {
       return `${wrapS(n.l, false)} + ${wrapS(n.r, true)}`;
     }
     const [l, r] = this.binaryParts(n, prec);
+    if (n.op === 'div') return `int(${l} / ${r})`;
     const ops = { '&&': 'and', '||': 'or', '^': '**' };
     return `${l} ${ops[n.op] || n.op} ${r}`;
   }
@@ -232,6 +302,12 @@ export class PythonGenerator extends Generator {
       case 'eof': this.needs.add('file'); return 'fg.eof()';
       case 'int': return `int(${a[0]})`;
       case 'len': return `len(${a[0]})`;
+      case 'left': return `${this.atom(n.args[0])}[:${a[1]}]`;
+      case 'right': return `${this.atom(n.args[0])}[len(${a[0]}) - ${this.atom(n.args[1])}:]`;
+      case 'mid': return `${this.atom(n.args[0])}[${this.atom(n.args[1])} - 1:${this.atom(n.args[1])} - 1 + ${this.atom(n.args[2])}]`;
+      case 'lcase': return `${this.atom(n.args[0])}.lower()`;
+      case 'ucase': return `${this.atom(n.args[0])}.upper()`;
+      case 'rand': this.needs.add('random'); return `random.random() * ${this.atom(n.args[0])}`;
       case 'log': return math('log');
       case 'log10': return math('log10');
       case 'random': this.needs.add('random'); return `random.randint(0, ${this.atom(n.args[0])} - 1)`;
@@ -248,7 +324,7 @@ export class PythonGenerator extends Generator {
       }
       case 'tointeger': return `int(${a[0]})`;
       case 'toreal': return `float(${a[0]})`;
-      case 'tostring': return `str(${a[0]})`;
+      case 'tostring': return this.textOf(n.args[0]);
       default: return `${this.funcName(n.name)}(${a.join(', ')})`;
     }
   }

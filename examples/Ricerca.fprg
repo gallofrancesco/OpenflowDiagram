@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Ricerca"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.673Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.673Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.673Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="v" type="Integer" array="True" lower="0" upper="4" lower2="" upper2=""/>
+            <declare name="i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <for variable="i" start="0" end="4" direction="inc" step="1">
+                <assign variable="v[i]" expression="(i + 1) * 10"/>
+            </for>
+            <output expression="&quot;Posizione di 30: &quot; &amp; Trova(v, 30)" newline="True"/>
+            <output expression="&quot;Posizione di 99: &quot; &amp; Trova(v, 99)" newline="True"/>
+            <call expression="Controlla(-5)"/>
+            <call expression="Controlla(5)"/>
+            <output expression="Segno(7) &amp; &quot; &quot; &amp; Segno(-3) &amp; &quot; &quot; &amp; Segno(0)" newline="True"/>
+            <output expression="Prima(3)" newline="True"/>
+            <if expression="true">
+                <then>
+                    <output expression="&quot;fine&quot;" newline="True"/>
+                    <return expression=""/>
+                </then>
+                <else/>
+            </if>
+            <output expression="&quot;mai&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="Trova" type="Integer" variable="">
+        <parameters>
+            <parameter name="a" type="Integer" array="True" dims="1" byref="False"/>
+            <parameter name="x" type="Integer" array="False" dims="1" byref="False"/>
+        </parameters>
+        <body>
+            <declare name="k" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <for variable="k" start="0" end="Size(a) - 1" direction="inc" step="1">
+                <if expression="a[k] == x">
+                    <then>
+                        <return expression="k"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+            <return expression="-1"/>
+        </body>
+    </function>
+    <function name="Controlla" type="None" variable="">
+        <parameters>
+            <parameter name="n" type="Integer" array="False" dims="1" byref="False"/>
+        </parameters>
+        <body>
+            <if expression="n &lt; 0">
+                <then>
+                    <output expression="&quot;negativo&quot;" newline="True"/>
+                    <return expression=""/>
+                </then>
+                <else/>
+            </if>
+            <output expression="&quot;ok&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="Segno" type="Integer" variable="">
+        <parameters>
+            <parameter name="n" type="Integer" array="False" dims="1" byref="False"/>
+        </parameters>
+        <body>
+            <if expression="n &gt; 0">
+                <then>
+                    <return expression="1"/>
+                </then>
+                <else/>
+            </if>
+            <if expression="n &lt; 0">
+                <then>
+                    <return expression="-1"/>
+                </then>
+                <else/>
+            </if>
+            <return expression="0"/>
+        </body>
+    </function>
+    <function name="Prima" type="String" variable="">
+        <parameters>
+            <parameter name="n" type="Integer" array="False" dims="1" byref="False"/>
+        </parameters>
+        <body>
+            <declare name="c" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="c" expression="0"/>
+            <while expression="true">
+                <assign variable="c" expression="c + 1"/>
+                <case expression="c">
+                    <branch values="1"/>
+                    <branch values="2">
+                        <return expression="&quot;due&quot;"/>
+                    </branch>
+                    <otherwise>
+                        <return expression="&quot;altro&quot;"/>
+                    </otherwise>
+                </case>
+            </while>
+            <return expression="&quot;mai&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

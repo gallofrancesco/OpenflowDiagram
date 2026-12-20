@@ -4,14 +4,14 @@
         <attribute name="name" value="Fattoriale"/>
         <attribute name="authors" value=""/>
         <attribute name="about" value=""/>
-        <attribute name="saved" value="2026-10-18T21:17:59.508Z"/>
-        <attribute name="created" value="2026-10-18T21:17:59.507Z"/>
-        <attribute name="edited" value="2026-10-18T21:17:59.508Z"/>
+        <attribute name="saved" value="2026-12-20T15:36:43.660Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.659Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.660Z"/>
     </attributes>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>
-            <declare name="n, i" type="Integer" array="False" size=""/>
+            <declare name="n, i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <assign variable="n" expression="6"/>
             <for variable="i" start="1" end="n" direction="inc" step="1">
                 <output expression="&quot;Fatt(&quot; &amp; i &amp; &quot;) = &quot; &amp; Fact(i)" newline="True"/>
@@ -20,10 +20,10 @@
     </function>
     <function name="Fact" type="Integer" variable="r">
         <parameters>
-            <parameter name="k" type="Integer" array="False"/>
+            <parameter name="k" type="Integer" array="False" dims="1" byref="False"/>
         </parameters>
         <body>
-            <declare name="r" type="Integer" array="False" size=""/>
+            <declare name="r" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <if expression="k &lt;= 1">
                 <then>
                     <assign variable="r" expression="1"/>

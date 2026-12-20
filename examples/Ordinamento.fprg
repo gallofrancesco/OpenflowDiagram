@@ -4,15 +4,15 @@
         <attribute name="name" value="Ordinamento"/>
         <attribute name="authors" value=""/>
         <attribute name="about" value=""/>
-        <attribute name="saved" value="2026-10-18T21:17:59.510Z"/>
-        <attribute name="created" value="2026-10-18T21:17:59.510Z"/>
-        <attribute name="edited" value="2026-10-18T21:17:59.510Z"/>
+        <attribute name="saved" value="2026-12-20T15:36:43.665Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.665Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.665Z"/>
     </attributes>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>
-            <declare name="v" type="Integer" array="True" size="6"/>
-            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="v" type="Integer" array="True" lower="0" upper="5" lower2="" upper2=""/>
+            <declare name="i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <assign variable="v[0]" expression="42"/>
             <assign variable="v[1]" expression="7"/>
             <assign variable="v[2]" expression="19"/>
@@ -28,10 +28,10 @@
     </function>
     <function name="Ordina" type="None" variable="">
         <parameters>
-            <parameter name="a" type="Integer" array="True"/>
+            <parameter name="a" type="Integer" array="True" dims="1" byref="False"/>
         </parameters>
         <body>
-            <declare name="i, j, t" type="Integer" array="False" size=""/>
+            <declare name="i, j, t" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <for variable="i" start="0" end="Size(a) - 2" direction="inc" step="1">
                 <for variable="j" start="0" end="Size(a) - 2 - i" direction="inc" step="1">
                     <if expression="a[j] &gt; a[j + 1]">
@@ -48,10 +48,10 @@
     </function>
     <function name="Somma" type="Integer" variable="s">
         <parameters>
-            <parameter name="a" type="Integer" array="True"/>
+            <parameter name="a" type="Integer" array="True" dims="1" byref="False"/>
         </parameters>
         <body>
-            <declare name="s, i" type="Integer" array="False" size=""/>
+            <declare name="s, i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <assign variable="s" expression="0"/>
             <for variable="i" start="0" end="Size(a) - 1" direction="inc" step="1">
                 <assign variable="s" expression="s + a[i]"/>

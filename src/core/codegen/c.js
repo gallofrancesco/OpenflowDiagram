@@ -1,17 +1,19 @@
 import { CFamilyGenerator, C_RESERVED } from './cfamily.js';
+import { typeMap } from './common.js';
 import { splitNames } from '../expr.js';
 
 const RESERVED = [
-  ...C_RESERVED, 'fg_concat', 'fg_itos', 'fg_rtos', 'fg_btos', 'fg_input', 'fg_char', 'fg_tochar', 'fg_tofixed',
+  ...C_RESERVED, 'fg_concat', 'fg_itos', 'fg_rtos', 'fg_btos', 'fg_input', 'fg_char', 'fg_ctos', 'fg_left', 'fg_right', 'fg_mid', 'fg_lcase', 'fg_ucase', 'fg_tochar', 'fg_tofixed',
   'fg_file', 'fg_readline', 'fg_eof', 'FILE', 'string', 'atoi', 'atof', 'fopen', 'fclose', 'fprintf', 'fgets',
 ];
 
-const TYPE = { Integer: 'int', Real: 'double', String: 'char *', Boolean: 'bool' };
-const FORMAT = { Integer: '%d', Real: '%g', String: '%s', Boolean: '%s' };
+const TYPE = typeMap({ Integer: 'int', Real: 'double', String: 'char *', Boolean: 'bool', Char: 'char' });
+const FORMAT = { Integer: '%d', Real: '%g', String: '%s', Boolean: '%s', Char: '%c' };
 const PARSE = {
   Integer: s => `atoi(${s})`,
   Real: s => `atof(${s})`,
   Boolean: s => `strcmp(${s}, "true") == 0`,
+  Char: s => `${s}[0]`,
   String: s => s,
 };
 
@@ -55,6 +57,56 @@ const HELPERS = {
     '    char *r = malloc(2);',
     '    r[0] = s[i];',
     '    r[1] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_ctos: { code: [
+    'char *fg_ctos(char c) {',
+    '    char *r = malloc(2);',
+    '    r[0] = c;',
+    '    r[1] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_left: { code: [
+    'char *fg_left(const char *s, int n) {',
+    '    char *r = malloc(n + 1);',
+    '    memcpy(r, s, n);',
+    '    r[n] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_right: { code: [
+    'char *fg_right(const char *s, int n) {',
+    '    char *r = malloc(n + 1);',
+    '    memcpy(r, s + strlen(s) - n, n);',
+    '    r[n] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_mid: { code: [
+    'char *fg_mid(const char *s, int i, int n) {',
+    '    char *r = malloc(n + 1);',
+    '    memcpy(r, s + i - 1, n);',
+    '    r[n] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_lcase: { code: [
+    'char *fg_lcase(const char *s) {',
+    '    char *r = malloc(strlen(s) + 1);',
+    '    size_t i;',
+    '    for (i = 0; s[i]; i++) r[i] = (char) tolower((unsigned char) s[i]);',
+    '    r[i] = 0;',
+    '    return r;',
+    '}',
+  ] },
+  fg_ucase: { code: [
+    'char *fg_ucase(const char *s) {',
+    '    char *r = malloc(strlen(s) + 1);',
+    '    size_t i;',
+    '    for (i = 0; s[i]; i++) r[i] = (char) toupper((unsigned char) s[i]);',
+    '    r[i] = 0;',
     '    return r;',
     '}',
   ] },
@@ -107,14 +159,37 @@ export class CGenerator extends CFamilyGenerator {
     return 'srand(time(NULL));';
   }
 
+  refName(name) {
+    return `(*${this.varName(name)})`;
+  }
+
+  // C declarations of the program's enums (with a table of member names for printing) and records.
+  typeLines() {
+    const out = [];
+    for (const d of this.program.types || []) {
+      if (d.kind === 'enum') {
+        out.push(`typedef enum { ${d.values.join(', ')} } ${d.name};`, `static const char *${d.name}_names[] = { ${d.values.map(v => `"${v}"`).join(', ')} };`, '');
+      } else {
+        out.push('typedef struct {', ...d.fields.map(f => `    ${TYPE[f.type]}${TYPE[f.type].endsWith('*') ? '' : ' '}${f.name};`), `} ${d.name};`, '');
+      }
+    }
+    return out;
+  }
+
   sizeName(name) {
     return `${this.varName(name)}_size`;
   }
 
+  sizeName2(name) {
+    return `${this.varName(name)}_size2`;
+  }
+
   functionHeader(f) {
     const params = f.params.map(p => p.array
-      ? `${TYPE[p.type]}${TYPE[p.type].endsWith('*') ? '' : ' '}${this.varName(p.name)}[], int ${this.sizeName(p.name)}`
-      : `${TYPE[p.type]}${TYPE[p.type].endsWith('*') ? '' : ' '}${this.varName(p.name)}`);
+      ? (p.dims === 2
+        ? `int ${this.sizeName(p.name)}, int ${this.sizeName2(p.name)}, ${TYPE[p.type]}${TYPE[p.type].endsWith('*') ? '' : ' '}${this.varName(p.name)}[${this.sizeName(p.name)}][${this.sizeName2(p.name)}]`
+        : `${TYPE[p.type]}${TYPE[p.type].endsWith('*') ? '' : ' '}${this.varName(p.name)}[], int ${this.sizeName(p.name)}`)
+      : (p.byref ? `${TYPE[p.type]} *${this.varName(p.name)}` : `${TYPE[p.type]}${TYPE[p.type].endsWith('*') ? '' : ' '}${this.varName(p.name)}`));
     const ret = f.type === 'None' ? 'void' : TYPE[f.type];
     return `${ret}${ret.endsWith('*') ? '' : ' '}${this.funcName(f.name)}(${params.length ? params.join(', ') : 'void'})`;
   }
@@ -124,9 +199,11 @@ export class CGenerator extends CFamilyGenerator {
     const inc = ['stdio.h', 'stdlib.h', 'stdbool.h', 'string.h'];
     if (n.has('math') || n.has('pi')) inc.push('math.h');
     if (n.has('random')) inc.push('time.h');
+    if (n.has('fg_lcase') || n.has('fg_ucase')) inc.push('ctype.h');
     const out = inc.map(h => `#include <${h}>`);
     out.push('');
     if (n.has('pi')) out.push('#ifndef M_PI', '#define M_PI 3.14159265358979323846', '#endif', '');
+    out.push(...this.typeLines());
     const done = new Set();
     const add = name => {
       if (done.has(name)) return;
@@ -136,6 +213,10 @@ export class CGenerator extends CFamilyGenerator {
     };
     for (const name of Object.keys(HELPERS)) if (n.has(name)) add(name);
     return out;
+  }
+
+  constantLine(type, name, value) {
+    return `const ${TYPE[type]}${TYPE[type].endsWith('*') ? '' : ' '}${name} = ${value};`;
   }
 
   decl(type, name) {
@@ -149,14 +230,20 @@ export class CGenerator extends CFamilyGenerator {
       case 'declare':
         for (const name of splitNames(s.names)) {
           if (s.array) {
-            this.emit(`${this.decl(s.type, this.varName(name))}[${this.ex(s.size)}];`, id, d);
-            this.emit(`int ${this.sizeName(name)} = ${this.ex(s.size)};`, id, d);
+            const two = s.lower2.trim();
+            this.emit(`${this.decl(s.type, this.varName(name))}[${this.arrayLen(s.upper)}]${two ? `[${this.arrayLen(s.upper2)}]` : ''};`, id, d);
+            this.emit(`int ${this.sizeName(name)} = ${this.arrayLen(s.upper)};`, id, d);
+            if (two) this.emit(`int ${this.sizeName2(name)} = ${this.arrayLen(s.upper2)};`, id, d);
           } else {
             this.emit(`${this.decl(s.type, this.varName(name))};`, id, d);
           }
         }
         break;
-      case 'assign': this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d); break;
+      case 'assign': {
+        const copy = this.arrayCopy(s);
+        this.emit(copy ? `memcpy(${copy.dst}, ${copy.src}, sizeof(${copy.dst}));` : `${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d);
+        break;
+      }
       case 'input': {
         this.needs.add('fg_input');
         const t = this.parse(s.variable);
@@ -170,7 +257,7 @@ export class CGenerator extends CFamilyGenerator {
       }
       case 'open':
         this.needs.add('fg_file');
-        this.emit(`fg_file = fopen(${this.ex(s.expression)}, "${s.mode === 'write' ? 'w' : 'r'}");`, id, d);
+        this.emit(`fg_file = fopen(${this.ex(s.expression)}, "${s.mode === 'write' ? 'w' : s.mode === 'append' ? 'a' : 'r'}");`, id, d);
         break;
       case 'close': this.needs.add('fg_file'); this.emit('fclose(fg_file);', id, d); break;
       case 'read': {
@@ -194,6 +281,7 @@ export class CGenerator extends CFamilyGenerator {
     if (!e) return ['%s', text];
     const type = this.type(e);
     const r = this.expr(e);
+    if (this.isEnum(type)) return ['%s', `${type}_names[${r}]`];
     if (type === 'Boolean') return ['%s', `${e.k === 'bin' ? `(${r})` : r} ? "true" : "false"`];
     return [FORMAT[type], r];
   }
@@ -204,13 +292,14 @@ export class CGenerator extends CFamilyGenerator {
       case 'Integer': this.needs.add('fg_itos'); return `fg_itos(${r})`;
       case 'Real': this.needs.add('fg_rtos'); return `fg_rtos(${r})`;
       case 'Boolean': this.needs.add('fg_btos'); return `fg_btos(${r})`;
-      default: return r;
+      case 'Char': this.needs.add('fg_ctos'); return `fg_ctos(${r})`;
+      default: return this.isEnum(this.type(node)) ? `${this.type(node)}_names[${r}]` : r;
     }
   }
 
   binary(n) {
     const lt = this.type(n.l), rt = this.type(n.r);
-    if (n.op === '&' || (n.op === '+' && (lt === 'String' || rt === 'String'))) {
+    if (n.op === '&' || (n.op === '+' && (lt === 'String' || rt === 'String' || lt === 'Char' || rt === 'Char'))) {
       this.needs.add('fg_concat');
       return `fg_concat(${this.toStr(n.l)}, ${this.toStr(n.r)})`;
     }
@@ -227,7 +316,12 @@ export class CGenerator extends CFamilyGenerator {
   }
 
   argument(node, param) {
-    if (param?.array && node.k === 'var' && !node.index) return `${this.varName(node.name)}, ${this.sizeName(node.name)}`;
+    if (param?.array && node.k === 'var' && !node.index) {
+      return param.dims === 2
+        ? `${this.sizeName(node.name)}, ${this.sizeName2(node.name)}, ${this.varName(node.name)}`
+        : `${this.varName(node.name)}, ${this.sizeName(node.name)}`;
+    }
+    if (param?.byref && !param.array) return `&${this.expr(node)}`;
     return this.expr(node);
   }
 
@@ -240,6 +334,11 @@ export class CGenerator extends CFamilyGenerator {
       case 'char': this.needs.add('fg_char'); return `fg_char(${a[0]}, ${a[1]})`;
       case 'eof': this.needs.add('fg_eof'); return 'fg_eof()';
       case 'len': return `(int) strlen(${a[0]})`;
+      case 'left': this.needs.add('fg_left'); return `fg_left(${a[0]}, ${a[1]})`;
+      case 'right': this.needs.add('fg_right'); return `fg_right(${a[0]}, ${a[1]})`;
+      case 'mid': this.needs.add('fg_mid'); return `fg_mid(${a[0]}, ${a[1]}, ${a[2]})`;
+      case 'lcase': this.needs.add('fg_lcase'); return `fg_lcase(${a[0]})`;
+      case 'ucase': this.needs.add('fg_ucase'); return `fg_ucase(${a[0]})`;
       case 'size': return n.args[0]?.k === 'var' ? this.sizeName(n.args[0].name) : '0';
       case 'tochar': this.needs.add('fg_tochar'); return `fg_tochar(${a[0]})`;
       case 'tocode': return `(int) ${this.atom(n.args[0])}[0]`;

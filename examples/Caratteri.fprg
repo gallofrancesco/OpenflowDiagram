@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Caratteri"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.670Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.670Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.670Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="c, d" type="Char" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="s" type="String" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="c" expression="'a'"/>
+            <assign variable="d" expression="UCase(c)"/>
+            <output expression="c &amp; d &amp; '!'" newline="True"/>
+            <if expression="c &lt;&gt; d and d == 'A'">
+                <then>
+                    <output expression="&quot;diversi&quot;" newline="True"/>
+                </then>
+                <else>
+                    <output expression="&quot;uguali&quot;" newline="True"/>
+                </else>
+            </if>
+            <assign variable="s" expression="c"/>
+            <output expression="s &amp; &quot;bc&quot;" newline="True"/>
+            <output expression="ToCode(d)" newline="True"/>
+            <for variable="i" start="0" end="2" direction="inc" step="1">
+                <output expression="ToChar(ToCode(c) + i)" newline="False"/>
+            </for>
+            <output expression="&quot;&quot;" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>

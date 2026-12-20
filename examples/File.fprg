@@ -4,14 +4,14 @@
         <attribute name="name" value="File"/>
         <attribute name="authors" value=""/>
         <attribute name="about" value=""/>
-        <attribute name="saved" value="2026-10-19T12:37:46.599Z"/>
-        <attribute name="created" value="2026-10-19T12:37:46.599Z"/>
-        <attribute name="edited" value="2026-10-19T12:37:46.599Z"/>
+        <attribute name="saved" value="2026-12-20T15:36:43.668Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.668Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.668Z"/>
     </attributes>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>
-            <declare name="i, x, tot" type="Integer" array="False" size=""/>
+            <declare name="i, x, tot" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
             <open expression="&quot;dati_esempio.txt&quot;" mode="write"/>
             <for variable="i" start="1" end="5" direction="inc" step="1">
                 <write expression="i * i"/>

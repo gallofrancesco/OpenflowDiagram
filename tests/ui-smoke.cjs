@@ -51,6 +51,7 @@ app.whenReady().then(async () => {
   await new Promise(r => setTimeout(r, 300));
   // A script may return { crop: { x, y, width, height } } to save only part of the window.
   let crop = null;
+  const runScript = async () => {
   if (scriptPath) {
     try {
       const result = await win.webContents.executeJavaScript(fs.readFileSync(scriptPath, 'utf8'));
@@ -64,10 +65,14 @@ app.whenReady().then(async () => {
       errors.push(`script: ${e.message}`);
     }
   }
+  };
+  // --late: run the script after the --commands (e.g. to drive a dialog they opened).
+  if (!process.argv.includes('--late')) await runScript();
   for (const id of commandsArg.split(',').filter(Boolean)) {
     win.webContents.send('menu:command', id);
     await new Promise(r => setTimeout(r, 700));
   }
+  if (process.argv.includes('--late')) await runScript();
   // cropSelector: the area is measured after the menu commands ran (e.g. a dialog they opened).
   if (global.cropSelector) {
     crop = await win.webContents.executeJavaScript(`(() => {

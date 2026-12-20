@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Array2D"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.670Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.670Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.670Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="g" type="Integer" array="True" lower="1" upper="3" lower2="1" upper2="4"/>
+            <declare name="copia" type="Integer" array="True" lower="1" upper="3" lower2="1" upper2="4"/>
+            <declare name="v" type="String" array="True" lower="1" upper="3" lower2="" upper2=""/>
+            <declare name="r, c, tot" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="tot" expression="0"/>
+            <for variable="r" start="1" end="3" direction="inc" step="1">
+                <for variable="c" start="1" end="4" direction="inc" step="1">
+                    <assign variable="g[r, c]" expression="r * 10 + c"/>
+                    <assign variable="tot" expression="tot + g[r, c]"/>
+                </for>
+                <assign variable="v[r]" expression="&quot;riga&quot; &amp; r"/>
+            </for>
+            <assign variable="copia" expression="g"/>
+            <assign variable="g[1, 1]" expression="0"/>
+            <output expression="tot" newline="True"/>
+            <output expression="copia[1, 1] &amp; &quot; &quot; &amp; g[1, 1] &amp; &quot; &quot; &amp; copia[3, 4]" newline="True"/>
+            <output expression="v[1] &amp; v[3]" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>

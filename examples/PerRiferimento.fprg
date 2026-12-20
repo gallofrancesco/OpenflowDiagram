@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="PerRiferimento"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.671Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.671Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.671Z"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="x, y" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="v" type="Integer" array="True" lower="1" upper="2" lower2="" upper2=""/>
+            <assign variable="x" expression="1"/>
+            <assign variable="y" expression="2"/>
+            <call expression="Scambia(x, y)"/>
+            <output expression="x &amp; &quot; &quot; &amp; y" newline="True"/>
+            <assign variable="v[1]" expression="10"/>
+            <assign variable="v[2]" expression="20"/>
+            <call expression="Scambia(v[1], v[2])"/>
+            <output expression="v[1] &amp; &quot; &quot; &amp; v[2]" newline="True"/>
+            <call expression="Raddoppia(x, y)"/>
+            <output expression="x &amp; &quot; &quot; &amp; y" newline="True"/>
+        </body>
+    </function>
+    <function name="Scambia" type="None" variable="">
+        <parameters>
+            <parameter name="a" type="Integer" array="False" dims="1" byref="True"/>
+            <parameter name="b" type="Integer" array="False" dims="1" byref="True"/>
+        </parameters>
+        <body>
+            <declare name="t" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <assign variable="t" expression="a"/>
+            <assign variable="a" expression="b"/>
+            <assign variable="b" expression="t"/>
+        </body>
+    </function>
+    <function name="Raddoppia" type="None" variable="">
+        <parameters>
+            <parameter name="a" type="Integer" array="False" dims="1" byref="True"/>
+            <parameter name="b" type="Integer" array="False" dims="1" byref="False"/>
+        </parameters>
+        <body>
+            <assign variable="a" expression="a * 2"/>
+            <assign variable="b" expression="b * 2"/>
+        </body>
+    </function>
+</flowgorithm>

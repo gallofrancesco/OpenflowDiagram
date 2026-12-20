@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="FileCasuale"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value=""/>
+        <attribute name="saved" value="2026-12-20T15:36:43.672Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.672Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.672Z"/>
+    </attributes>
+    <types>
+        <type name="Persona" kind="record">
+            <field name="Nome" type="String"/>
+            <field name="Eta" type="Integer"/>
+        </type>
+    </types>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <declare name="p, q" type="Persona" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="i" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <open expression="&quot;persone.dat&quot;" mode="random"/>
+            <for variable="i" start="1" end="3" direction="inc" step="1">
+                <assign variable="p.Nome" expression="&quot;N&quot; &amp; i"/>
+                <assign variable="p.Eta" expression="i * 10"/>
+                <seek expression="i"/>
+                <putrecord variable="p"/>
+            </for>
+            <close/>
+            <open expression="&quot;persone.dat&quot;" mode="random"/>
+            <seek expression="2"/>
+            <getrecord variable="q"/>
+            <output expression="q.Nome &amp; q.Eta" newline="True"/>
+            <seek expression="3"/>
+            <getrecord variable="q"/>
+            <output expression="q.Nome" newline="True"/>
+            <close/>
+        </body>
+    </function>
+</flowgorithm>

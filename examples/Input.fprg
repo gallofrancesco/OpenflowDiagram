@@ -4,16 +4,16 @@
         <attribute name="name" value="Input"/>
         <attribute name="authors" value=""/>
         <attribute name="about" value=""/>
-        <attribute name="saved" value="2026-10-18T21:17:59.511Z"/>
-        <attribute name="created" value="2026-10-18T21:17:59.511Z"/>
-        <attribute name="edited" value="2026-10-18T21:17:59.511Z"/>
+        <attribute name="saved" value="2026-12-20T15:36:43.667Z"/>
+        <attribute name="created" value="2026-12-20T15:36:43.667Z"/>
+        <attribute name="edited" value="2026-12-20T15:36:43.667Z"/>
     </attributes>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>
-            <declare name="nome" type="String" array="False" size=""/>
-            <declare name="n, i, x, somma" type="Integer" array="False" size=""/>
-            <declare name="ok" type="Boolean" array="False" size=""/>
+            <declare name="nome" type="String" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="n, i, x, somma" type="Integer" array="False" lower="0" upper="" lower2="" upper2=""/>
+            <declare name="ok" type="Boolean" array="False" lower="0" upper="" lower2="" upper2=""/>
             <output expression="&quot;Come ti chiami?&quot;" newline="True"/>
             <input variable="nome"/>
             <input variable="n"/>

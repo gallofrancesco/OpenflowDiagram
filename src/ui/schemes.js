@@ -49,9 +49,9 @@ export const COLOR_SCHEMES = {
 
 // Geometry of each shape kind per chart style.
 const STANDARD = {
-  terminal: 'stadium', declare: 'store', assign: 'rect', input: 'para', output: 'paraFlip', if: 'diamond',
+  terminal: 'stadium', return: 'stadium', declare: 'store', assign: 'rect', input: 'para', output: 'paraFlip', if: 'diamond', case: 'diamond', constant: 'store',
   while: 'hexagon', for: 'hexagon', do: 'hexagon', call: 'sides', comment: 'bracket', breakpoint: 'octagon',
-  open: 'card', close: 'card', read: 'para', write: 'paraFlip',
+  open: 'card', close: 'card', read: 'para', write: 'paraFlip', seek: 'card', getrecord: 'para', putrecord: 'paraFlip',
 };
 
 export const CHART_STYLES = {
@@ -66,7 +66,10 @@ export const CHART_STYLES = {
 
 export function colorCategory(kind) {
   if (['while', 'for', 'do'].includes(kind)) return 'loop';
-  if (['open', 'close', 'read', 'write'].includes(kind)) return 'file';
+  if (kind === 'case') return 'if';
+  if (kind === 'return') return 'terminal';
+  if (kind === 'constant') return 'declare';
+  if (['open', 'close', 'read', 'write', 'seek', 'getrecord', 'putrecord'].includes(kind)) return 'file';
   return kind;
 }
 
@@ -75,13 +78,16 @@ export function caption(s, verbose) {
   const kw = k => (verbose ? t(`shape_${k}`) + ' ' : '');
   switch (s.kind) {
     case 'declare': {
-      const base = `${s.type}${s.array ? ' Array' : ''} ${s.names}${s.array ? `[${s.size}]` : ''}`;
+      const base = `${s.type}${s.array ? ' Array' : ''} ${s.names}${s.array ? `[${s.lower}:${s.upper}${s.lower2?.trim() ? `, ${s.lower2}:${s.upper2}` : ''}]` : ''}`;
       return kw('declare') + base;
     }
     case 'assign': return `${kw('assign')}${s.variable} = ${s.expression}`;
     case 'input': return `${t('shape_input')} ${s.variable}`;
     case 'output': return `${t('shape_output')} ${s.expression}`;
+    case 'return': return s.expression?.trim() ? `${t('shape_return')} ${s.expression}` : t('shape_return');
     case 'if': return kw('if') + s.expression;
+    case 'case': return `${t('shape_case')} ${s.expression}`;
+    case 'constant': return `${t('shape_constant')} ${s.name} = ${s.value}`;
     case 'while': return kw('while') + s.expression;
     case 'do': return kw('do') + s.expression;
     case 'for': {
@@ -92,10 +98,13 @@ export function caption(s, verbose) {
     case 'call': return kw('call') + s.expression;
     case 'comment': return s.text;
     case 'breakpoint': return s.always ? t('shape_breakpoint') : `${t('shape_breakpoint')}: ${s.expression}`;
-    case 'open': return `${t('shape_open')} ${s.expression} (${s.mode === 'write' ? t('modeWrite') : t('modeRead')})`;
+    case 'open': return `${t('shape_open')} ${s.expression} (${s.mode === 'write' ? t('modeWrite') : s.mode === 'append' ? t('modeAppend') : s.mode === 'random' ? t('modeRandom') : t('modeRead')})`;
     case 'close': return t('shape_close');
     case 'read': return `${t('shape_read')} ${s.variable}`;
     case 'write': return `${t('shape_write')} ${s.expression}`;
+    case 'seek': return `${t('shape_seek')} ${s.expression}`;
+    case 'getrecord': return `${t('shape_getrecord')} ${s.variable}`;
+    case 'putrecord': return `${t('shape_putrecord')} ${s.variable}`;
     default: return s.kind;
   }
 }
