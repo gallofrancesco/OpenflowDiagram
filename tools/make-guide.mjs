@@ -58,7 +58,7 @@ const SHAPES = [
   ['assign', 'Calcola un\'espressione e ne mette il risultato in una variabile.', 'somma = somma + x'],
   ['input', 'Chiede un valore all\'utente nella Console e lo salva in una variabile.', 'Input nome'],
   ['output', 'Mostra un valore o un testo nella Console. Il simbolo nel blocco indica se poi <b>va a capo</b> (<span class="nl">↵</span>) o se il prossimo output <b>continua sulla stessa riga</b> (<span class="nl">→</span>).', 'Output "Ciao, " & nome'],
-  ['if', 'Sceglie tra due rami in base a una condizione: Vero a destra, Falso a sinistra.', 'Se voto >= 6'],
+  ['if', 'Sceglie tra due rami in base a una condizione: Vero a sinistra, Falso a destra.', 'Se voto >= 6'],
   ['call', 'Esegue una funzione che non restituisce valori.', 'Ordina(v)'],
   ['while', 'Ripete il corpo finché la condizione è vera (controllo all\'inizio).', 'Mentre n != 1'],
   ['for', 'Ripete con un contatore da un valore iniziale a uno finale, crescente o decrescente, con passo.', 'Per i = 1 to 10 step 2'],
@@ -313,7 +313,7 @@ ${tip('<b>Copia</b> mette il codice negli appunti, <b>Salva su file…</b> lo sa
 ${sec('pseudocodice')}
 <p>Il diagramma non è l'unico punto di partenza: puoi anche <b>scrivere prima lo pseudocodice</b> e lasciare che OpenflowDiagram costruisca i blocchi.</p>
 <ul class="checks">
-  <li><b>File › Nuovo da pseudocodice…</b> apre l'editor vuoto, <b>File › Importa pseudocodice…</b> carica un file di testo (<code>.txt</code>, <code>.pseudo</code>), <b>Programma › Modifica come pseudocodice…</b> mostra il programma corrente come pseudocodice e lo riscrive quando applichi le modifiche (si annulla con <kbd>Ctrl</kbd>+<kbd>Z</kbd>).</li>
+  <li>La prima scheda, <b>Pseudocodice</b>, è quella che si apre con un programma vuoto. Ci scrivi il testo e <b>Applica al diagramma</b> crea i blocchi (si annulla con <kbd>Ctrl</kbd>+<kbd>Z</kbd>); <b>Ricarica dal diagramma</b> riscrive il testo dal diagramma attuale. Finché non modifichi il testo, la scheda segue da sola le modifiche fatte sul diagramma. <b>File › Nuovo da pseudocodice…</b> e <b>File › Importa pseudocodice…</b> aprono lo stesso editor in una finestra, per creare un programma nuovo da testo o da un file (<code>.txt</code>, <code>.pseudo</code>).</li>
   <li>A sinistra scrivi, a destra vedi <b>l'anteprima del diagramma</b> che si aggiorna mentre digiti (un menu permette di scegliere la funzione). Gli errori indicano la riga, e un clic sul numero la seleziona; mentre c'è un errore resta visibile l'ultima anteprima valida, attenuata. <kbd>Tab</kbd> inserisce tre spazi.</li>
   <li><b>Esempio</b> inserisce un programma di prova. <b>Crea il diagramma</b> sostituisce il programma con quello descritto.</li>
 </ul>

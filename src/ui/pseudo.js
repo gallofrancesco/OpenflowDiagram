@@ -28,10 +28,10 @@ ENDIF
 `;
 
 /*
- Opens the editor and resolves with the parsed program (or null when cancelled).
- options: { title, text, note, applyLabel, preview(func) → svg markup, openFile() → Promise<string|null> }
+ The pseudocode editor (text + live flowchart preview) as a plain element, usable in a dialog or in a tab.
+ options: { text, note, preview(func) → svg markup, openFile() → Promise<string|null>, actions: extra toolbar elements }
 */
-export async function editPseudocode({ title, text = '', note = '', applyLabel, preview, openFile }) {
+export function createPseudoEditor({ text = '', note = '', preview, openFile, actions = [] }) {
   const area = h('textarea', { class: 'pseudo-input', spellcheck: 'false', wrap: 'off', value: text, 'aria-label': t('pseudoTitle'), placeholder: t('pseudoPlaceholder') });
   const gutter = h('pre', { class: 'pseudo-gutter', 'aria-hidden': 'true' });
   const status = h('div', { class: 'pseudo-status' });
@@ -119,7 +119,8 @@ export async function editPseudocode({ title, text = '', note = '', applyLabel, 
   const tools = h('div', { class: 'logic-bar' },
     openFile ? h('button', { class: 'small', onclick: async () => { const txt = await openFile(); if (txt != null) { area.value = txt; update(); } } }, t('pseudoOpenFile')) : null,
     h('button', { class: 'small', onclick: () => { area.value = PSEUDO_EXAMPLE; update(); } }, t('pseudoExample')),
-    h('label', { class: 'check' }, auto, t('pseudoAutoDeclare')));
+    h('label', { class: 'check' }, auto, t('pseudoAutoDeclare')),
+    ...actions);
 
   const body = h('div', { class: 'pseudo-tool' },
     note ? h('p', { class: 'muted hint' }, note) : null,
@@ -128,10 +129,26 @@ export async function editPseudocode({ title, text = '', note = '', applyLabel, 
       h('div', { class: 'pseudo-right' },
         h('div', { class: 'logic-bar' }, h('span', { class: 'bar-label' }, t('pseudoPreview')), funcSelect), chart)));
   queueMicrotask(update);
+  return {
+    body,
+    getResult: () => result,
+    getText: () => area.value,
+    setText: v => { area.value = v; update(); },
+    focus: () => area.focus(),
+    update,
+  };
+}
+
+/*
+ Opens the editor in a dialog and resolves with the parsed program (or null when cancelled).
+ options: { title, text, note, applyLabel, preview(func) → svg markup, openFile() → Promise<string|null> }
+*/
+export async function editPseudocode({ title, text = '', note = '', applyLabel, preview, openFile }) {
+  const ed = createPseudoEditor({ text, note, preview, openFile });
   const choice = await modal({
-    title: title || t('pseudoTitle'), body, wide: true, cls: 'tool',
+    title: title || t('pseudoTitle'), body: ed.body, wide: true, cls: 'tool',
     buttons: [{ label: applyLabel || t('pseudoApply'), value: 'apply', primary: false }, { label: t('cancel'), value: null }],
-    validate: () => (result ? '' : t('pseudoCannotApply')),
+    validate: () => (ed.getResult() ? '' : t('pseudoCannotApply')),
   });
-  return choice === 'apply' && result ? result.program : null;
+  return choice === 'apply' && ed.getResult() ? ed.getResult().program : null;
 }

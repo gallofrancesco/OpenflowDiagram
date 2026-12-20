@@ -40,6 +40,12 @@ app.whenReady().then(async () => {
   // --fresh: start from default settings (no saved panels, language or scheme).
   if (process.argv.includes('--fresh')) await win.webContents.session.clearStorageData({ storages: ['localstorage'] });
   await win.loadFile(path.join(root, 'src', 'index.html'));
+  // --lang=xx: run with that interface language (the app's default is English).
+  const langArg = process.argv.find(a => a.startsWith('--lang='));
+  if (langArg) {
+    await win.webContents.executeJavaScript(`(() => { const k = 'openflowdiagram.settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); s.lang = ${JSON.stringify(langArg.slice(7))}; localStorage.setItem(k, JSON.stringify(s)); })()`);
+    await win.loadFile(path.join(root, 'src', 'index.html'));
+  }
   await new Promise(r => setTimeout(r, 600));
   if (programPath) {
     win.webContents.send('file:open-path', path.resolve(programPath));

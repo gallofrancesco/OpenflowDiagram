@@ -283,7 +283,7 @@ Usa \textbf{File \menuarrow{} Salva} (\kbd{Ctrl}+\kbd{S}). Il pallino \textbulle
   Assegna & Calcola un'espressione e ne mette il risultato in una variabile. & \code{somma = somma + x} \\
   Input & Chiede un valore all'utente nella Console e lo salva in una variabile. & \code{Input nome} \\
   Output & Mostra un valore o un testo nella Console. Il simbolo nel blocco indica se poi \textbf{va a capo} (\nlbadge{$\hookleftarrow$}) o se il prossimo output \textbf{continua sulla stessa riga} (\nlbadge{$\rightarrow$}). & \code{Output "Ciao, " \& nome} \\
-  Se & Sceglie tra due rami in base a una condizione: Vero a destra, Falso a sinistra. & \code{Se voto >= 6} \\
+  Se & Sceglie tra due rami in base a una condizione: Vero a sinistra, Falso a destra. & \code{Se voto >= 6} \\
   Chiama & Esegue una funzione che non restituisce valori. & \code{Ordina(v)} \\
   Mentre & Ripete il corpo finché la condizione è vera (controllo all'inizio). & \code{Mentre n != 1} \\
   Per & Ripete con un contatore da un valore iniziale a uno finale, crescente o decrescente, con passo. & \code{Per i = 1 to 10 step 2} \\
@@ -511,7 +511,7 @@ Il pulsante \textbf{Codice} (\kbd{F4}) apre una finestra mobile con il programma
 \section{Scrivere in pseudocodice}
 Il diagramma non è l'unico punto di partenza: puoi anche \textbf{scrivere prima lo pseudocodice} e lasciare che OpenflowDiagram costruisca i blocchi.
 \begin{itemize}[label=\textcolor{ofPrimary}{$\checkmark$}, leftmargin=1.8em]
-  \item \textbf{File \menuarrow{} Nuovo da pseudocodice\ldots} apre l'editor vuoto, \textbf{File \menuarrow{} Importa pseudocodice\ldots} carica un file di testo (\code{.txt}, \code{.pseudo}), \textbf{Programma \menuarrow{} Modifica come pseudocodice\ldots} mostra il programma corrente come pseudocodice e lo riscrive quando applichi le modifiche (si annulla con \kbd{Ctrl}+\kbd{Z}).
+  \item La prima scheda, \textbf{Pseudocodice}, è quella che si apre con un programma vuoto. Ci scrivi il testo e \textbf{Applica al diagramma} crea i blocchi (si annulla con \kbd{Ctrl}+\kbd{Z}); \textbf{Ricarica dal diagramma} riscrive il testo dal diagramma attuale. Finché non modifichi il testo, la scheda segue da sola le modifiche fatte sul diagramma. \textbf{File \menuarrow{} Nuovo da pseudocodice\ldots} e \textbf{File \menuarrow{} Importa pseudocodice\ldots} aprono lo stesso editor in una finestra, per creare un programma nuovo da testo o da un file (\code{.txt}, \code{.pseudo}).
   \item A sinistra scrivi, a destra vedi \textbf{l'anteprima del diagramma} che si aggiorna mentre digiti (un menu permette di scegliere la funzione). Gli errori indicano la riga, e un clic sul numero la seleziona; mentre c'è un errore resta visibile l'ultima anteprima valida, attenuata. \kbd{Tab} inserisce tre spazi.
   \item \textbf{Esempio} inserisce un programma di prova. \textbf{Crea il diagramma} sostituisce il programma con quello descritto.
 \end{itemize}

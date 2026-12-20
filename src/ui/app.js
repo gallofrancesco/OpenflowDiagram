@@ -14,7 +14,7 @@ import {
   editSettings, infoBox, isModalOpen, editTraceConfig, editType, setProgramTypes,
 } from './dialogs.js';
 import { openLogicTool } from './logic.js';
-import { editPseudocode } from './pseudo.js';
+import { editPseudocode, createPseudoEditor } from './pseudo.js';
 import { generateCode } from '../core/codegen/index.js';
 import { openSqlTool } from './sql.js';
 import { TraceRecorder } from '../core/trace.js';
@@ -70,7 +70,7 @@ const state = {
   layout: null,
   executingKey: null,
   errorKey: null,
-  view: 'chart',        // 'chart' or 'trace'
+  view: 'pseudo',       // 'pseudo', 'chart' or 'trace'
   traceConfig: null,    // what the trace table follows: { items, output }
   traceDetached: false, // true when the trace table is shown in its own floating window
 };
@@ -532,7 +532,7 @@ function showInsertMenu(gap, x, y) {
     h('div', { class: 'insert-title' }, t(title)),
     h('div', { class: 'insert-grid' }, kinds.map(k => h('button', {
       class: 'insert-btn', 'data-kind': k, title: t(`shape_${k}`), 'aria-label': t(`shape_${k}`),
-      html: shapeIcon(k, t(`shape_${k}`), scheme(), style),
+      html: shapeIcon(k, t(`shape_${k}`), scheme(), style, 96, 32),
       onclick: () => { closePopup(); insertStatement(gap, k); },
     })))));
   let hasClip = Boolean(state.clipboard?.length);
@@ -785,7 +785,8 @@ function setupViews() {
   const tab = (view, ico, label) => h('button', {
     class: 'view-tab', role: 'tab', 'data-view': view, onclick: () => setView(view),
   }, h('span', { class: 'ico', html: icon(ico) }), label);
-  $('#view-tabs').append(tab('chart', 'chart', t('chartTab')), tab('trace', 'trace', t('traceTable')));
+  $('#view-tabs').append(tab('pseudo', 'pseudo', t('pseudoTab')), tab('chart', 'chart', t('chartTab')), tab('trace', 'trace', t('traceTable')));
+  $('#chart-pane').append(h('div', { id: 'pseudo-view', role: 'tabpanel', hidden: true }));
 
   const only = h('input', { type: 'checkbox', checked: settings.traceOnlyChanges });
   only.addEventListener('change', () => {
@@ -842,6 +843,7 @@ function setView(view) {
   }
   state.view = view;
   $('#chart-scroll').hidden = view !== 'chart';
+  $('#pseudo-view').hidden = view !== 'pseudo';
   $('#trace-view').hidden = view !== 'trace' && !state.traceDetached;
   for (const b of document.querySelectorAll('.view-tab')) {
     b.classList.toggle('active', b.dataset.view === view);
@@ -850,6 +852,54 @@ function setView(view) {
   document.querySelector('[data-cmd="traceTable"]')?.classList.toggle('on', view === 'trace' || state.traceDetached);
   if (view === 'trace') renderTrace(true);
   else renderChart();
+  if (view === 'pseudo') showPseudoTab();
+}
+
+// The pseudocode tab: the program as text. Unedited text follows the flowchart; edited text waits for "Apply".
+const pseudoTab = { editor: null, base: null };
+
+function programAsPseudocode() {
+  const p = state.program;
+  const empty = p.functions.length === 1 && p.functions[0].body.length === 0 && !(p.types?.length);
+  return empty ? '' : generateCode(p, 'pseudocode', messages()).map(l => l.text).join('\n');
+}
+
+function showPseudoTab(force = false) {
+  const host = $('#pseudo-view');
+  const text = programAsPseudocode();
+  if (!pseudoTab.editor) {
+    const apply = h('button', { class: 'primary small', onclick: applyPseudoTab }, t('pseudoApplyEdit'));
+    const reload = h('button', { class: 'small', title: t('pseudoReloadHint'), onclick: () => showPseudoTab(true) }, t('pseudoReload'));
+    pseudoTab.editor = createPseudoEditor({
+      text, preview: pseudoPreview, actions: [reload, apply],
+      openFile: async () => (await api.openDialog({ filters: [{ name: t('pseudoImportFilter'), extensions: ['txt', 'pseudo', 'psc'] }, { name: '*', extensions: ['*'] }] }))?.text ?? null,
+    });
+    pseudoTab.base = text;
+    host.replaceChildren(pseudoTab.editor.body);
+    pseudoTab.editor.update();
+    return;
+  }
+  if (force || pseudoTab.editor.getText() === pseudoTab.base) {
+    pseudoTab.editor.setText(text);
+    pseudoTab.base = text;
+  }
+}
+
+function applyPseudoTab() {
+  if (guardRunning()) return;
+  const res = pseudoTab.editor?.getResult();
+  if (!res) { status(t('pseudoCannotApply')); return; }
+  saveUndo();
+  const program = res.program;
+  program.attributes = { ...state.program.attributes, edited: new Date().toISOString() };
+  state.program = program;
+  state.funcIndex = 0;
+  state.selection = [];
+  pseudoTab.base = pseudoTab.editor.getText();
+  markDirty();
+  refresh();
+  status(t('pseudoApplied'));
+  setView('chart');
 }
 
 // Redraws the table at most every 120 ms while a program runs at speed.
@@ -1153,7 +1203,9 @@ function loadProgram(program, path) {
   trace = null;
   renderTrace(true);
   Object.assign(fileView, { current: null, runtime: new Set(), extra: [] });
+  pseudoTab.editor = null;
   refresh();
+  setView(programAsPseudocode() ? 'chart' : 'pseudo');
 }
 
 function addRecent(path) {
@@ -1216,21 +1268,9 @@ async function pseudocodeToProgram(mode) {
 }
 
 // Program › Edit as pseudocode: the current program is shown as pseudocode and rewritten from it.
-async function editAsPseudocode() {
+function editAsPseudocode() {
   if (guardRunning()) return;
-  const text = generateCode(state.program, 'pseudocode', messages()).map(l => l.text).join('\n');
-  const program = await editPseudocode({
-    title: t('editAsPseudocode').replace('…', ''), text, note: t('pseudoRoundTripNote'), applyLabel: t('pseudoApplyEdit'), preview: pseudoPreview,
-  });
-  if (!program) return;
-  saveUndo();
-  program.attributes = { ...state.program.attributes, edited: new Date().toISOString() };
-  state.program = program;
-  state.funcIndex = 0;
-  state.selection = [];
-  markDirty();
-  refresh();
-  status(t('pseudoApplied'));
+  setView('pseudo');
 }
 
 async function save(forceDialog = false) {
@@ -1490,6 +1530,7 @@ const ICONS = {
   variables: 'M4 5.5h16v13H4zM4 10h16M10 5.5v13',
   code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M8.5 12.5h7M8.5 16.5h7',
+  pseudo: 'M4 5h16M4 9.5h10M4 14h13M4 18.5h8',
   chart: 'M9 3.5h6v4H9zM12 7.5v3M7 10.5h10l-2 4H9zM12 14.5v3M9 17.5h6v3H9z',
   trace: 'M3.5 5h17v14h-17zM3.5 9.5h17M3.5 14h17M9 5v14M14.5 5v14',
   detach: 'M14 4h6v6M10 14L20 4M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6',

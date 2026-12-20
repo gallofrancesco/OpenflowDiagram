@@ -53,19 +53,20 @@ function layoutStatement(s, style) {
   if (s.kind === 'if') {
     const thenB = layoutBlock(s.then, style);
     const elseB = layoutBlock(s.else, style);
-    const elseAxis = -Math.max(size.w / 2 + 12, elseB.right + BRANCH_GAP / 2);
-    const thenAxis = Math.max(size.w / 2 + 12, thenB.left + BRANCH_GAP / 2);
+    // True on the left, False on the right.
+    const thenAxis = -Math.max(size.w / 2 + 12, thenB.right + BRANCH_GAP / 2);
+    const elseAxis = Math.max(size.w / 2 + 12, elseB.left + BRANCH_GAP / 2);
     const bodyH = Math.max(thenB.h, elseB.h);
     return {
-      left: -elseAxis + elseB.left, right: thenAxis + thenB.right, h: size.h + bodyH + 18,
+      left: -thenAxis + thenB.left, right: elseAxis + elseB.right, h: size.h + bodyH + 18,
       place(x, y, out) {
         out.shapes.push({ ...shape, x, y });
         const midY = y + size.h / 2, top = y + size.h, bottom = top + bodyH, merge = bottom + 12;
         const ex = x + elseAxis, tx = x + thenAxis;
-        out.lines.push({ pts: [[x - size.w / 2, midY], [ex, midY], [ex, top]] });
-        out.lines.push({ pts: [[x + size.w / 2, midY], [tx, midY], [tx, top]] });
-        out.labels.push({ x: x - size.w / 2 - 4, y: midY - 6, text: t('falseWord'), anchor: 'end' });
-        out.labels.push({ x: x + size.w / 2 + 4, y: midY - 6, text: t('trueWord'), anchor: 'start' });
+        out.lines.push({ pts: [[x - size.w / 2, midY], [tx, midY], [tx, top]] });
+        out.lines.push({ pts: [[x + size.w / 2, midY], [ex, midY], [ex, top]] });
+        out.labels.push({ x: x - size.w / 2 - 4, y: midY - 6, text: t('trueWord'), anchor: 'end' });
+        out.labels.push({ x: x + size.w / 2 + 4, y: midY - 6, text: t('falseWord'), anchor: 'start' });
         elseB.place(ex, top, out, s, 'else');
         thenB.place(tx, top, out, s, 'then');
         if (!elseB.ends) out.lines.push({ pts: [[ex, top + elseB.h], [ex, merge], [x, merge]], arrow: true });
@@ -248,7 +249,7 @@ export function shapeIcon(kind, label, scheme, style, w = 112, h = 38) {
   const W = w + pad * 2, H = h + pad * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`
     + `<g fill="${col.fill}" stroke="${col.border}" stroke-width="1.6">${shapePath(geom, W / 2, pad, w, h)}`
-    + `<text x="${W / 2}" y="${pad + h / 2 + 5}" fill="${col.text}" stroke="none" text-anchor="middle" font-size="14" font-family='${FONT_FAMILY}'>${esc(label)}</text></g></svg>`;
+    + `<text x="${W / 2}" y="${pad + h / 2 + (h < 36 ? 4.5 : 5)}" fill="${col.text}" stroke="none" text-anchor="middle" font-size="${h < 36 ? 13 : 14}" font-family='${FONT_FAMILY}'>${esc(label)}</text></g></svg>`;
 }
 
 // Small filled badge inside Output shapes: ↵ (goes to a new line) or → (stays on the same line).

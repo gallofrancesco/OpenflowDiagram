@@ -9,6 +9,8 @@
   // New program, then insert Declare, Input and Output via the arrows.
   click($('[data-cmd=new]'));
   await wait(200);
+  click($('[data-view=chart]'));
+  await wait(200);
   const insert = async (kind, fill) => {
     const gaps = document.querySelectorAll('#chart .gap');
     click(gaps[gaps.length - 1]);

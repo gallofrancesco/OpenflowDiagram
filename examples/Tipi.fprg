@@ -4,9 +4,9 @@
         <attribute name="name" value="Tipi"/>
         <attribute name="authors" value=""/>
         <attribute name="about" value=""/>
-        <attribute name="saved" value="2026-12-20T15:36:43.671Z"/>
-        <attribute name="created" value="2026-12-20T15:36:43.671Z"/>
-        <attribute name="edited" value="2026-12-20T15:36:43.671Z"/>
+        <attribute name="saved" value="2026-12-20T18:17:43.678Z"/>
+        <attribute name="created" value="2026-12-20T18:17:43.678Z"/>
+        <attribute name="edited" value="2026-12-20T18:17:43.678Z"/>
     </attributes>
     <types>
         <type name="Stagione" kind="enum" values="Primavera,Estate,Autunno,Inverno"/>

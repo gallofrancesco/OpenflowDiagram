@@ -283,6 +283,69 @@ const SCENARIOS = {
       return { crop: pad(box($('#chart-pane')), 4) };
     },
   },
+  'pseudo-editor': {
+    pseudo: true,
+    script: async () => {
+      click($('[data-view=pseudo]'));
+      await wait(200);
+      type($('#pseudo-view textarea'), 'DECLARE voti : ARRAY[1:3] OF INTEGER\nDECLARE i, somma : INTEGER\nsomma <- 0\nFOR i <- 1 TO 3\n   INPUT voti[i]\n   somma <- somma + voti[i]\nNEXT i\nIF somma / 3 >= 6 THEN\n   OUTPUT "Promosso"\nELSE\n   OUTPUT "Non promosso"\nENDIF');
+      await wait(700);
+      return { crop: pad(box($('#chart-pane')), 4) };
+    },
+  },
+  'logic-simplify': {
+    late: true,
+    commands: ['logicTool'],
+    script: async () => {
+      await wait(300);
+      const ta = $('.logic-pane textarea');
+      type(ta, 'Q = A AND NOT B OR A AND B OR NOT A AND B');
+      await wait(300);
+      return { cropSelector: '.dialog', cropPad: 0 };
+    },
+  },
+  'logic-circuit': {
+    late: true,
+    commands: ['logicTool'],
+    script: async () => {
+      await wait(300);
+      type($('.logic-pane textarea'), 'S = A XOR B XOR Cin\nCout = A AND B OR Cin AND (A XOR B)');
+      await wait(300);
+      click($$('.logic-pane button').find(b => b.classList.contains('primary')));
+      await wait(500);
+      const a = $$('.circuit-svg [data-id]').find(n => n.textContent.trim().startsWith('A ='));
+      a.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 230 }));
+      window.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, clientY: 230 }));
+      await wait(400);
+      return { cropSelector: '.dialog', cropPad: 0 };
+    },
+  },
+  'logic-gates': {
+    late: true,
+    commands: ['logicTool'],
+    script: async () => {
+      await wait(300);
+      click($('.logic-tabs [data-tab=gates]'));
+      await wait(400);
+      return { cropSelector: '.dialog', cropPad: 0 };
+    },
+  },
+  'sql-steps': {
+    late: true,
+    commands: ['sqlTool'],
+    script: async () => {
+      await wait(300);
+      const db = $('.sql-tool select');
+      db.value = 'school'; db.dispatchEvent(new Event('change'));
+      await wait(300);
+      type($('.sql-main textarea'), 'SELECT s.LastName, AVG(g.Mark) AS Media\nFROM Students s\nJOIN Grades g ON s.StudentID = g.StudentID\nGROUP BY s.LastName\nORDER BY Media DESC');
+      click($$('.sql-tool button').find(b => b.classList.contains('primary')));
+      await wait(300);
+      click($('.sql-tool [data-tab=steps]'));
+      await wait(400);
+      return { cropSelector: '.dialog', cropPad: 0 };
+    },
+  },
   settings: {
     commands: ['settings'],
     script: async () => ({ cropSelector: '.dialog' }),
@@ -339,8 +402,9 @@ let failures = 0;
 for (const [name, sc] of Object.entries(SCENARIOS)) {
   if (only.length && !only.includes(name)) continue;
   const scriptFile = join(tmpdir(), `openflowdiagram-shot-${name}.js`);
-  writeFileSync(scriptFile, `(async () => {\n${LIB}\nreturn await (${sc.script.toString()})();\n})();`);
-  const args = [join(root, 'tests', 'ui-smoke.cjs'), join(outDir, `${name}.png`), sc.program || '', scriptFile, '--fresh'];
+  writeFileSync(scriptFile, `(async () => {\n${LIB}\n${sc.pseudo ? '' : "click($('[data-view=chart]')); await wait(150);"}\nreturn await (${sc.script.toString()})();\n})();`);
+  const args = [join(root, 'tests', 'ui-smoke.cjs'), join(outDir, `${name}.png`), sc.program || '', scriptFile, '--fresh', '--lang=it'];
+  if (sc.late) args.push('--late');
   if (sc.commands) args.push(`--commands=${sc.commands.join(',')}`);
   const r = spawnSync(electron, args, { env, encoding: 'utf8', timeout: 120000 });
   const out = (r.stdout || '') + (r.stderr || '');

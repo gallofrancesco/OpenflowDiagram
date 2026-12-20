@@ -5,6 +5,28 @@ passo passo e traduzione del diagramma in **C, C++, Java, Python e pseudocodice 
 Include inoltre due strumenti per lo studio dell'informatica: un laboratorio di **circuiti logici** e un
 **visualizzatore SQL**.
 
+## Schermate
+
+![La finestra principale: diagramma, console e variabili](src/docs/img/overview.png)
+
+*La finestra principale: diagramma, console e variabili.*
+
+![Scheda Pseudocodice con anteprima del diagramma](src/docs/img/pseudo-editor.png)
+
+*Pseudocodice: si scrive il testo e il diagramma compare a fianco.*
+
+![Simulatore di circuiti logici](src/docs/img/logic-circuit.png)
+
+*Circuiti logici: porte, fili e valori in tempo reale.*
+
+![Semplificatore di espressioni e tabella di verità](src/docs/img/logic-simplify.png)
+
+*Tabelle di verità e semplificazione di espressioni.*
+
+![Visualizzatore SQL, clausola per clausola](src/docs/img/sql-steps.png)
+
+*SQL: come la query viene eseguita, passo per passo.*
+
 ## Uso
 
 - Installer: `dist\OpenflowDiagram Setup 1.0.0.exe` (installazione per utente, collegamenti su desktop e menu Start).
@@ -13,8 +35,8 @@ Include inoltre due strumenti per lo studio dell'informatica: un laboratorio di 
 - Esecuzione: **Esegui** (F5), **Passo** (F10, un blocco alla volta), **Pausa** (F6), **Ferma** (Maiusc+F5).
 - Codice sorgente: finestra mobile che si apre col pulsante **Codice** (F4). Il linguaggio *Pseudocode (Cambridge)*
   segue la guida ufficiale IGCSE/A Level; si può salvare come file di testo.
-- Pseudocodice come punto di partenza: **File › Nuovo da pseudocodice…** e **Importa pseudocodice…** aprono un editor con anteprima
-  del diagramma in tempo reale; **Programma › Modifica come pseudocodice…** riscrive il programma corrente dal testo. La sintassi
+- Pseudocodice come punto di partenza (la prima scheda, **Pseudocodice**, è quella iniziale di un programma vuoto; **Applica al diagramma** crea i blocchi, **Ricarica dal diagramma** riscrive il testo): **File › Nuovo da pseudocodice…** e **Importa pseudocodice…** aprono un editor con anteprima
+  del diagramma in tempo reale; **Programma › Modifica come pseudocodice…** apre la scheda con il programma corrente. La sintassi
   è quella Cambridge (`DECLARE`, `IF`/`WHILE`/`REPEAT`/`FOR`/`CASE`, `PROCEDURE`/`FUNCTION`, `TYPE`, file…); non sono supportati
   OOP, `DATE`, insiemi e puntatori, e `RETURN` può stare ovunque (anche dentro `IF` e cicli), perché esiste un blocco **Ritorna**.
 - Tabella di traccia: scheda **Tabella di traccia** (pulsante **Traccia**, F7). Si scelgono variabili ed

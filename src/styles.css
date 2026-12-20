@@ -161,6 +161,10 @@ input[type=checkbox], input[type=radio] { width: 17px; height: 17px; accent-colo
   box-shadow: var(--shadow-sm); overflow: hidden;
 }
 #chart-scroll { flex: 1; overflow: auto; }
+#pseudo-view { flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; overflow: auto; }
+#pseudo-view[hidden] { display: none; }
+#pseudo-view .pseudo-tool { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#pseudo-view .pseudo-split { flex: 1; height: auto; }
 #chart-scroll[hidden], #trace-view[hidden] { display: none; }
 
 /* nav-tabs above the chart */
@@ -343,7 +347,7 @@ body.running #chart .gap { cursor: default; pointer-events: none; }
   position: fixed; z-index: 50; padding: 10px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow);
 }
-.insert-menu { display: flex; flex-direction: column; gap: 10px; width: 392px; }
+.insert-menu { display: flex; flex-direction: column; gap: 10px; width: 356px; }
 /* each section is its own small card */
 .insert-group { border: 1px solid var(--border-light); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .insert-title {
@@ -356,7 +360,7 @@ body.running #chart .gap { cursor: default; pointer-events: none; }
 .insert-group[data-group="groupLoops"] .insert-title::before { background: #ff6961; }
 .insert-group[data-group="groupOther"] .insert-title::before { background: #aeaeb2; }
 .insert-group[data-group="groupFiles"] .insert-title::before { background: #5e5ce6; }
-.insert-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 6px; }
+.insert-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; padding: 8px; }
 .insert-btn { min-height: 0; border: none; background: transparent; padding: 5px 3px; border-radius: var(--radius); font-weight: 400; }
 .insert-btn svg { display: block; transition: transform 0.12s; }
 .insert-btn:hover:not(:disabled) { background: var(--primary-subtle); }
