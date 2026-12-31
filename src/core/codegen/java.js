@@ -116,8 +116,11 @@ export class JavaGenerator extends Generator {
       case 'assign': {
         const copy = this.arrayCopy(s);
         const targetType = this.parse(s.variable) ? this.type(this.parse(s.variable)) : null;
-        if (!copy && targetType && this.isRecord(targetType)) this.emit(`${this.ex(s.variable)} = ${this.atom(this.parse(s.expression) || { k: 'var', name: s.expression })}.copy();`, id, d);
+        const exprAst = this.parse(s.expression);
+        const exprType = exprAst ? this.type(exprAst) : null;
+        if (!copy && targetType && this.isRecord(targetType)) this.emit(`${this.ex(s.variable)} = ${this.atom(exprAst || { k: 'var', name: s.expression })}.copy();`, id, d);
         else if (copy) this.emit(copy.dims === 2 ? `${copy.dst} = java.util.Arrays.stream(${copy.src}).map(fgRow -> fgRow.clone()).toArray(${TYPE[copy.type]}[][]::new);` : `${copy.dst} = ${copy.src}.clone();`, id, d);
+        else if (targetType === 'String' && exprType === 'Char') this.emit(`${this.ex(s.variable)} = String.valueOf(${this.ex(s.expression)});`, id, d);
         else this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d);
         break;
       }
@@ -209,6 +212,21 @@ export class JavaGenerator extends Generator {
     this.emit('}', s.id, d);
   }
 
+  block(list, depth) {
+    let terminated = false;
+    for (const s of list) {
+      if (terminated) {
+        this.comment(`unreachable: ${s.kind}`, s.id, depth);
+        continue;
+      }
+      super.block([s], depth);
+      if (s.kind === 'while' || s.kind === 'do') {
+        const ast = this.parse(s.expression);
+        if (ast?.k === 'lit' && ast.type === 'Boolean' && ast.value === true) terminated = true;
+      }
+    }
+  }
+
   forLoop(s, d) {
     const v = this.ex(s.variable);
     const inc = s.direction !== 'dec';
@@ -287,8 +305,8 @@ export class JavaGenerator extends Generator {
       case 'left': return `${this.atom(n.args[0])}.substring(0, ${a[1]})`;
       case 'right': return `${this.atom(n.args[0])}.substring(${this.atom(n.args[0])}.length() - ${this.atom(n.args[1])})`;
       case 'mid': return `${this.atom(n.args[0])}.substring(${this.atom(n.args[1])} - 1, ${this.atom(n.args[1])} - 1 + ${this.atom(n.args[2])})`;
-      case 'lcase': return `${this.atom(n.args[0])}.toLowerCase()`;
-      case 'ucase': return `${this.atom(n.args[0])}.toUpperCase()`;
+      case 'lcase': return t0 === 'Char' ? `Character.toLowerCase(${a[0]})` : `${this.atom(n.args[0])}.toLowerCase()`;
+      case 'ucase': return t0 === 'Char' ? `Character.toUpperCase(${a[0]})` : `${this.atom(n.args[0])}.toUpperCase()`;
       case 'rand': return `(Math.random() * ${this.atom(n.args[0])})`;
       case 'log': return `Math.log(${a[0]})`;
       case 'log10': return `Math.log10(${a[0]})`;
@@ -299,7 +317,7 @@ export class JavaGenerator extends Generator {
       case 'sqrt': return `Math.sqrt(${a[0]})`;
       case 'tan': return `Math.tan(${a[0]})`;
       case 'tochar': return `String.valueOf((char) ${this.atom(n.args[0])})`;
-      case 'tocode': return `(int) ${this.atom(n.args[0])}.charAt(0)`;
+      case 'tocode': return t0 === 'Char' ? `(int) ${this.atom(n.args[0])}` : `(int) ${this.atom(n.args[0])}.charAt(0)`;
       case 'tofixed': {
         const fmt = n.args[1]?.k === 'lit' ? `"%.${n.args[1].value}f"` : `"%." + ${a[1]} + "f"`;
         return `String.format(${fmt}, (double) ${this.atom(n.args[0])})`;
