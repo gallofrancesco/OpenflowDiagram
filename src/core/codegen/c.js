@@ -1,6 +1,7 @@
 import { CFamilyGenerator, C_RESERVED } from './cfamily.js';
 import { typeMap } from './common.js';
 import { splitNames } from '../expr.js';
+import { walkStatements } from '../model.js';
 
 const RESERVED = [
   ...C_RESERVED, 'fg_concat', 'fg_itos', 'fg_rtos', 'fg_btos', 'fg_input', 'fg_char', 'fg_ctos', 'fg_left', 'fg_right', 'fg_mid', 'fg_lcase', 'fg_ucase', 'fg_tochar', 'fg_tofixed',
@@ -176,12 +177,42 @@ export class CGenerator extends CFamilyGenerator {
     return out;
   }
 
+  arrayLen(upper) {
+    const n = this.parse(upper);
+    if (n && n.k === 'var' && !n.index && this.scope.lookup(n.name)?.constant) return this.varName(n.name);
+    return super.arrayLen(upper);
+  }
+
+  enterFunction(func) {
+    super.enterFunction(func);
+    this.arrayLens = new Map();
+    for (const s of walkStatements(func.body)) {
+      if (s.kind !== 'declare' || !s.array) continue;
+      const len1 = this.arrayLen(s.upper);
+      const len2 = s.lower2?.trim() ? this.arrayLen(s.upper2) : null;
+      for (const name of splitNames(s.names)) {
+        const key = this.varName(name).toLowerCase();
+        if (!this.arrayLens.has(key)) this.arrayLens.set(key, { len1, len2 });
+      }
+    }
+  }
+
   sizeName(name) {
     return `${this.varName(name)}_size`;
   }
 
   sizeName2(name) {
     return `${this.varName(name)}_size2`;
+  }
+
+  sizeExpr(name) {
+    const info = this.arrayLens?.get(this.varName(name).toLowerCase());
+    return info ? info.len1 : this.sizeName(name);
+  }
+
+  sizeExpr2(name) {
+    const info = this.arrayLens?.get(this.varName(name).toLowerCase());
+    return info?.len2 ? info.len2 : this.sizeName2(name);
   }
 
   functionHeader(f) {
@@ -232,8 +263,6 @@ export class CGenerator extends CFamilyGenerator {
           if (s.array) {
             const two = s.lower2.trim();
             this.emit(`${this.decl(s.type, this.varName(name))}[${this.arrayLen(s.upper)}]${two ? `[${this.arrayLen(s.upper2)}]` : ''};`, id, d);
-            this.emit(`int ${this.sizeName(name)} = ${this.arrayLen(s.upper)};`, id, d);
-            if (two) this.emit(`int ${this.sizeName2(name)} = ${this.arrayLen(s.upper2)};`, id, d);
           } else {
             this.emit(`${this.decl(s.type, this.varName(name))};`, id, d);
           }
@@ -318,8 +347,8 @@ export class CGenerator extends CFamilyGenerator {
   argument(node, param) {
     if (param?.array && node.k === 'var' && !node.index) {
       return param.dims === 2
-        ? `${this.sizeName(node.name)}, ${this.sizeName2(node.name)}, ${this.varName(node.name)}`
-        : `${this.varName(node.name)}, ${this.sizeName(node.name)}`;
+        ? `${this.sizeExpr(node.name)}, ${this.sizeExpr2(node.name)}, ${this.varName(node.name)}`
+        : `${this.varName(node.name)}, ${this.sizeExpr(node.name)}`;
     }
     if (param?.byref && !param.array) return `&${this.expr(node)}`;
     return this.expr(node);
@@ -339,7 +368,7 @@ export class CGenerator extends CFamilyGenerator {
       case 'mid': this.needs.add('fg_mid'); return `fg_mid(${a[0]}, ${a[1]}, ${a[2]})`;
       case 'lcase': this.needs.add('fg_lcase'); return `fg_lcase(${a[0]})`;
       case 'ucase': this.needs.add('fg_ucase'); return `fg_ucase(${a[0]})`;
-      case 'size': return n.args[0]?.k === 'var' ? this.sizeName(n.args[0].name) : '0';
+      case 'size': return n.args[0]?.k === 'var' ? this.sizeExpr(n.args[0].name) : '0';
       case 'tochar': this.needs.add('fg_tochar'); return `fg_tochar(${a[0]})`;
       case 'tocode': return `(int) ${this.atom(n.args[0])}[0]`;
       case 'tofixed': this.needs.add('fg_tofixed'); return `fg_tofixed(${a[0]}, ${a[1]})`;
