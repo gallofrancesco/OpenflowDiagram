@@ -1,6 +1,7 @@
 import { CFamilyGenerator, C_RESERVED } from './cfamily.js';
 import { typeMap } from './common.js';
 import { splitNames } from '../expr.js';
+import { walkStatements } from '../model.js';
 
 const RESERVED = [
   ...C_RESERVED, 'class', 'namespace', 'new', 'delete', 'this', 'template', 'typename', 'public', 'private',
@@ -31,12 +32,42 @@ export class CppGenerator extends CFamilyGenerator {
     return 'srand(time(0));';
   }
 
+  arrayLen(upper) {
+    const n = this.parse(upper);
+    if (n && n.k === 'var' && !n.index && this.scope.lookup(n.name)?.constant) return this.varName(n.name);
+    return super.arrayLen(upper);
+  }
+
+  enterFunction(func) {
+    super.enterFunction(func);
+    this.arrayLens = new Map();
+    for (const s of walkStatements(func.body)) {
+      if (s.kind !== 'declare' || !s.array) continue;
+      const len1 = this.arrayLen(s.upper);
+      const len2 = s.lower2?.trim() ? this.arrayLen(s.upper2) : null;
+      for (const name of splitNames(s.names)) {
+        const key = this.varName(name).toLowerCase();
+        if (!this.arrayLens.has(key)) this.arrayLens.set(key, { len1, len2 });
+      }
+    }
+  }
+
   sizeName(name) {
     return `${this.varName(name)}_size`;
   }
 
   sizeName2(name) {
     return `${this.varName(name)}_size2`;
+  }
+
+  sizeExpr(name) {
+    const info = this.arrayLens?.get(this.varName(name).toLowerCase());
+    return info ? info.len1 : this.sizeName(name);
+  }
+
+  sizeExpr2(name) {
+    const info = this.arrayLens?.get(this.varName(name).toLowerCase());
+    return info?.len2 ? info.len2 : this.sizeName2(name);
   }
 
   functionHeader(f) {
@@ -103,8 +134,6 @@ export class CppGenerator extends CFamilyGenerator {
           if (s.array) {
             const two = s.lower2.trim();
             this.emit(`${TYPE[s.type]} ${this.varName(name)}[${this.arrayLen(s.upper)}]${two ? `[${this.arrayLen(s.upper2)}]` : ''};`, id, d);
-            this.emit(`int ${this.sizeName(name)} = ${this.arrayLen(s.upper)};`, id, d);
-            if (two) this.emit(`int ${this.sizeName2(name)} = ${this.arrayLen(s.upper2)};`, id, d);
           } else {
             this.emit(`${TYPE[s.type]} ${this.varName(name)};`, id, d);
           }
@@ -114,9 +143,9 @@ export class CppGenerator extends CFamilyGenerator {
         const copy = this.arrayCopy(s);
         if (copy) {
           if (copy.dims === 2) {
-            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeName(copy.dst)}; fg_i++) for (int fg_j = 0; fg_j < ${this.sizeName2(copy.dst)}; fg_j++) ${copy.dst}[fg_i][fg_j] = ${copy.src}[fg_i][fg_j];`, id, d);
+            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeExpr(copy.dst)}; fg_i++) for (int fg_j = 0; fg_j < ${this.sizeExpr2(copy.dst)}; fg_j++) ${copy.dst}[fg_i][fg_j] = ${copy.src}[fg_i][fg_j];`, id, d);
           } else {
-            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeName(copy.dst)}; fg_i++) ${copy.dst}[fg_i] = ${copy.src}[fg_i];`, id, d);
+            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeExpr(copy.dst)}; fg_i++) ${copy.dst}[fg_i] = ${copy.src}[fg_i];`, id, d);
           }
         } else {
           this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d);
@@ -197,8 +226,8 @@ export class CppGenerator extends CFamilyGenerator {
   argument(node, param) {
     if (param?.array && node.k === 'var' && !node.index) {
       return param.dims === 2
-        ? `${this.sizeName(node.name)}, ${this.sizeName2(node.name)}, ${this.varName(node.name)}`
-        : `${this.varName(node.name)}, ${this.sizeName(node.name)}`;
+        ? `${this.sizeExpr(node.name)}, ${this.sizeExpr2(node.name)}, ${this.varName(node.name)}`
+        : `${this.varName(node.name)}, ${this.sizeExpr(node.name)}`;
     }
     return this.expr(node);
   }
@@ -217,7 +246,7 @@ export class CppGenerator extends CFamilyGenerator {
       case 'mid': return `string(${a[0]}).substr(${this.atom(n.args[1])} - 1, ${a[2]})`;
       case 'lcase': this.needs.add('fg_lcase'); return `fg_lcase(${a[0]})`;
       case 'ucase': this.needs.add('fg_ucase'); return `fg_ucase(${a[0]})`;
-      case 'size': return n.args[0]?.k === 'var' ? this.sizeName(n.args[0].name) : '0';
+      case 'size': return n.args[0]?.k === 'var' ? this.sizeExpr(n.args[0].name) : '0';
       case 'tochar': return `string(1, (char) ${this.atom(n.args[0])})`;
       case 'tocode': return `(int) ${this.atom(n.args[0])}[0]`;
       case 'tofixed': this.needs.add('fg_fixed'); return `fg_fixed(${a[0]}, ${a[1]})`;
