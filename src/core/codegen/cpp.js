@@ -31,9 +31,20 @@ export class CppGenerator extends CFamilyGenerator {
     return 'srand(time(0));';
   }
 
+  sizeName(name) {
+    return `${this.varName(name)}_size`;
+  }
+
+  sizeName2(name) {
+    return `${this.varName(name)}_size2`;
+  }
+
   functionHeader(f) {
-    const params = f.params.map(p =>
-      p.array ? `${p.dims === 2 ? `vector<vector<${TYPE[p.type]}>>` : `vector<${TYPE[p.type]}>`} &${this.varName(p.name)}` : `${TYPE[p.type]}${p.byref ? ' &' : ' '}${this.varName(p.name)}`);
+    const params = f.params.map(p => p.array
+      ? (p.dims === 2
+        ? `int ${this.sizeName(p.name)}, int ${this.sizeName2(p.name)}, ${TYPE[p.type]} ${this.varName(p.name)}[${this.sizeName(p.name)}][${this.sizeName2(p.name)}]`
+        : `${TYPE[p.type]} ${this.varName(p.name)}[], int ${this.sizeName(p.name)}`)
+      : `${TYPE[p.type]}${p.byref ? ' &' : ' '}${this.varName(p.name)}`);
     return `${f.type === 'None' ? 'void' : TYPE[f.type]} ${this.funcName(f.name)}(${params.join(', ')})`;
   }
 
@@ -42,7 +53,6 @@ export class CppGenerator extends CFamilyGenerator {
     const inc = ['iostream', 'string'];
     if (n.has('math') || n.has('pi')) inc.push('cmath');
     if (n.has('random')) inc.push('cstdlib', 'ctime');
-    if (n.has('vector')) inc.push('vector');
     if (n.has('file')) inc.push('fstream');
     if (n.has('fg_str') || n.has('fg_fixed')) inc.push('sstream');
     if (n.has('fg_fixed')) inc.push('iomanip');
@@ -91,16 +101,28 @@ export class CppGenerator extends CFamilyGenerator {
       case 'declare':
         for (const name of splitNames(s.names)) {
           if (s.array) {
-            this.needs.add('vector');
-            this.emit(s.lower2.trim()
-              ? `vector<vector<${TYPE[s.type]}>> ${this.varName(name)}(${this.arrayLen(s.upper)}, vector<${TYPE[s.type]}>(${this.arrayLen(s.upper2)}));`
-              : `vector<${TYPE[s.type]}> ${this.varName(name)}(${this.arrayLen(s.upper)});`, id, d);
+            const two = s.lower2.trim();
+            this.emit(`${TYPE[s.type]} ${this.varName(name)}[${this.arrayLen(s.upper)}]${two ? `[${this.arrayLen(s.upper2)}]` : ''};`, id, d);
+            this.emit(`int ${this.sizeName(name)} = ${this.arrayLen(s.upper)};`, id, d);
+            if (two) this.emit(`int ${this.sizeName2(name)} = ${this.arrayLen(s.upper2)};`, id, d);
           } else {
             this.emit(`${TYPE[s.type]} ${this.varName(name)};`, id, d);
           }
         }
         break;
-      case 'assign': this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d); break;
+      case 'assign': {
+        const copy = this.arrayCopy(s);
+        if (copy) {
+          if (copy.dims === 2) {
+            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeName(copy.dst)}; fg_i++) for (int fg_j = 0; fg_j < ${this.sizeName2(copy.dst)}; fg_j++) ${copy.dst}[fg_i][fg_j] = ${copy.src}[fg_i][fg_j];`, id, d);
+          } else {
+            this.emit(`for (int fg_i = 0; fg_i < ${this.sizeName(copy.dst)}; fg_i++) ${copy.dst}[fg_i] = ${copy.src}[fg_i];`, id, d);
+          }
+        } else {
+          this.emit(`${this.ex(s.variable)} = ${this.ex(s.expression)};`, id, d);
+        }
+        break;
+      }
       case 'input': {
         const t = this.parse(s.variable);
         if (t && this.type(t) === 'Boolean') {
@@ -172,6 +194,15 @@ export class CppGenerator extends CFamilyGenerator {
     return node.op === '&' ? 6 : super.precOf(node);
   }
 
+  argument(node, param) {
+    if (param?.array && node.k === 'var' && !node.index) {
+      return param.dims === 2
+        ? `${this.sizeName(node.name)}, ${this.sizeName2(node.name)}, ${this.varName(node.name)}`
+        : `${this.varName(node.name)}, ${this.sizeName(node.name)}`;
+    }
+    return this.expr(node);
+  }
+
   call(n) {
     const a = n.args.map(x => this.expr(x));
     const m = this.mathCall(n, a);
@@ -186,7 +217,7 @@ export class CppGenerator extends CFamilyGenerator {
       case 'mid': return `string(${a[0]}).substr(${this.atom(n.args[1])} - 1, ${a[2]})`;
       case 'lcase': this.needs.add('fg_lcase'); return `fg_lcase(${a[0]})`;
       case 'ucase': this.needs.add('fg_ucase'); return `fg_ucase(${a[0]})`;
-      case 'size': return `(int) ${a[0]}.size()`;
+      case 'size': return n.args[0]?.k === 'var' ? this.sizeName(n.args[0].name) : '0';
       case 'tochar': return `string(1, (char) ${this.atom(n.args[0])})`;
       case 'tocode': return `(int) ${this.atom(n.args[0])}[0]`;
       case 'tofixed': this.needs.add('fg_fixed'); return `fg_fixed(${a[0]}, ${a[1]})`;
